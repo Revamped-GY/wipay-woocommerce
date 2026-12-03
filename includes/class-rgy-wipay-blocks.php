@@ -37,17 +37,12 @@ final class RGY_WiPay_Blocks {
             return;
         }
 
-        $integration_file = defined('RGY_WIPAY_WC_PATH') ? RGY_WIPAY_WC_PATH . 'includes/class-rgy-wipay-blocks-integration.php' : '';
-        if ($integration_file && file_exists($integration_file)) {
-            require_once $integration_file;
-        }
+        require_once RGY_WIPAY_WC_PATH . 'includes/class-rgy-wipay-blocks-integration.php';
 
         add_action(
             'woocommerce_blocks_payment_method_type_registration',
             function($payment_method_registry) {
-                if (class_exists('RGY_WiPay_Blocks_Integration')) {
-                    $payment_method_registry->register(new RGY_WiPay_Blocks_Integration());
-                }
+                $payment_method_registry->register(new RGY_WiPay_Blocks_Integration());
             }
         );
     }

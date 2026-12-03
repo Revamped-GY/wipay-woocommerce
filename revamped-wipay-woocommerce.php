@@ -2,8 +2,8 @@
 /**
  * Plugin Name: Revamped WiPay Gateway for WooCommerce
  * Plugin URI: https://revamped.gy/wipay-woocommerce-plugin/
- * Description: Accept card payments via WiPay by redirecting customers to WiPay's hosted payment page, then confirming payment back in WooCommerce.
- * Version: 1.3.0
+ * Description: Take credit and debit card payments in WooCommerce with WiPay. Customers pay on WiPay's hosted page and the order is checked and updated when they return.
+ * Version: 1.4.0
  * Author: Revamped GY
  * Author URI: https://revamped.gy
  * License: GPLv2 or later
@@ -12,10 +12,11 @@
  * Domain Path: /languages
  * Requires at least: 6.0
  * Requires PHP: 7.4
- * Update URI: https://github.com/Revamped-GY/Woocomerce-Wipay-Plugin-Revamped
+ * Requires Plugins: woocommerce
+ * Update URI: https://github.com/Revamped-GY/wipay-woocommerce
  *
  * WC requires at least: 6.0
- * WC tested up to: 11.2
+ * WC tested up to: 11.3
  *
  * @package Revamped_WiPay_WooCommerce
  */
@@ -25,7 +26,7 @@ if (!defined('ABSPATH')) {
 }
 
 if (!defined('RGY_WIPAY_WC_VERSION')) {
-    define('RGY_WIPAY_WC_VERSION', '1.3.0');
+    define('RGY_WIPAY_WC_VERSION', '1.4.0');
 }
 if (!defined('RGY_WIPAY_WC_FILE')) {
     define('RGY_WIPAY_WC_FILE', __FILE__);
@@ -38,13 +39,13 @@ if (!defined('RGY_WIPAY_WC_URL')) {
 }
 
 if (!defined('RGY_WIPAY_LOGO_URL')) {
-    // Default logo used for both Classic and Blocks checkout.
-    define('RGY_WIPAY_LOGO_URL', 'https://revamped.gy/revamped-uploads/2026/02/WI-Pay-Transparent-Logo-1.webp');
+    // Logo for both Classic and Blocks checkout, served from the store itself.
+    define('RGY_WIPAY_LOGO_URL', RGY_WIPAY_WC_URL . 'assets/images/wipay-logo.webp');
 }
 
 if (!defined('RGY_WIPAY_GITHUB_REPO')) {
     // Releases published on this repository are offered as updates.
-    define('RGY_WIPAY_GITHUB_REPO', 'Revamped-GY/Woocomerce-Wipay-Plugin-Revamped');
+    define('RGY_WIPAY_GITHUB_REPO', 'Revamped-GY/wipay-woocommerce');
 }
 
 if (!defined('RGY_WIPAY_UPDATE_JSON_URL')) {
@@ -52,9 +53,9 @@ if (!defined('RGY_WIPAY_UPDATE_JSON_URL')) {
     define('RGY_WIPAY_UPDATE_JSON_URL', 'https://revamped.gy/updates/revamped-wipay-woocommerce.json');
 }
 
+require_once RGY_WIPAY_WC_PATH . 'includes/class-rgy-wipay-settings.php';
 require_once RGY_WIPAY_WC_PATH . 'includes/class-rgy-wipay-admin.php';
 require_once RGY_WIPAY_WC_PATH . 'includes/class-rgy-wipay-updater.php';
-
 
 final class RGY_WiPay_WooCommerce_Plugin {
 
@@ -82,42 +83,79 @@ final class RGY_WiPay_WooCommerce_Plugin {
     public function init() {
         rgy_wipay_schedule_cleanup();
 
-        // Updater should run even if WooCommerce is inactive.
-        if (class_exists('RGY_WiPay_Updater')) {
-            RGY_WiPay_Updater::instance();
+        // Updates and the settings page work even when WooCommerce is inactive.
+        RGY_WiPay_Updater::instance();
+        if (is_admin()) {
+            RGY_WiPay_Admin::instance();
         }
-
-        // Admin pages always load, even if WooCommerce is inactive.
-        RGY_WiPay_Admin::instance();
 
         if (!$this->is_woocommerce_active()) {
             return;
         }
 
-        // Load WooCommerce dependent modules safely.
-        $gateway_file = RGY_WIPAY_WC_PATH . 'includes/class-rgy-wipay-gateway.php';
-        $blocks_file  = RGY_WIPAY_WC_PATH . 'includes/class-rgy-wipay-blocks.php';
+        require_once RGY_WIPAY_WC_PATH . 'includes/class-rgy-wipay-gateway.php';
+        require_once RGY_WIPAY_WC_PATH . 'includes/class-rgy-wipay-return.php';
+        require_once RGY_WIPAY_WC_PATH . 'includes/class-rgy-wipay-blocks.php';
 
-        if (file_exists($gateway_file)) {
-            require_once $gateway_file;
-        }
-
-        if (file_exists($blocks_file)) {
-            require_once $blocks_file;
-        }
-
-        if (class_exists('RGY_WiPay_Blocks')) {
-            RGY_WiPay_Blocks::instance();
-        }
+        RGY_WiPay_Blocks::instance();
 
         add_filter('woocommerce_payment_gateways', array($this, 'register_gateway'));
-        add_action('woocommerce_api_rgy_wipay_return', array('RGY_WiPay_Gateway', 'handle_return'));
+        add_action('woocommerce_api_rgy_wipay_return', array('RGY_WiPay_Return', 'handle'));
+        add_filter('woocommerce_rest_prepare_payment_gateway', array($this, 'hide_api_keys'), 10, 2);
+        add_filter('woocommerce_gateway_rgy_wipay_settings_values', array($this, 'keep_api_keys'));
+        add_filter('woocommerce_thankyou_order_received_text', array('RGY_WiPay_Return', 'received_text'), 20);
+        add_filter('woocommerce_get_order_item_totals', array($this, 'show_transaction_id'), 10, 2);
+    }
+
+    /**
+     * Show the customer the WiPay transaction ID on the order page, in their
+     * account and in order emails, so they can quote it to WiPay or the store.
+     */
+    public function show_transaction_id($rows, $order) {
+        if (!is_array($rows) || !$order instanceof WC_Order || 'rgy_wipay' !== $order->get_payment_method() || '' === (string) $order->get_transaction_id()) {
+            return $rows;
+        }
+        $row      = array('rgy_wipay_transaction' => array(
+            'label' => __('WiPay transaction ID:', 'revamped-wipay-woocommerce'),
+            'value' => esc_html($order->get_transaction_id()),
+        ));
+        $position = array_search('payment_method', array_keys($rows), true);
+        $position = false === $position ? count($rows) : $position + 1;
+        return array_slice($rows, 0, $position, true) + $row + array_slice($rows, $position, null, true);
+    }
+
+    /**
+     * WooCommerce's REST API would return the saved API keys in plain text.
+     */
+    public function hide_api_keys($response, $gateway) {
+        if ($response instanceof WP_REST_Response && $gateway instanceof WC_Payment_Gateway && 'rgy_wipay' === $gateway->id) {
+            $data = $response->get_data();
+            foreach (array('api_key_live', 'api_key_sandbox') as $key) {
+                if (isset($data['settings'][$key]['value'])) {
+                    $data['settings'][$key]['value'] = '';
+                }
+            }
+            $response->set_data($data);
+        }
+        return $response;
+    }
+
+    /**
+     * A REST client that reads the settings and writes them all back sends
+     * empty keys. The saved ones stay.
+     */
+    public function keep_api_keys($values) {
+        $saved = RGY_WiPay_Settings::all();
+        foreach (array('api_key_live', 'api_key_sandbox') as $key) {
+            if (is_array($values) && isset($values[$key]) && '' === $values[$key]) {
+                $values[$key] = $saved[$key];
+            }
+        }
+        return $values;
     }
 
     public function register_gateway($gateways) {
-        if (class_exists('RGY_WiPay_Gateway')) {
-            $gateways[] = 'RGY_WiPay_Gateway';
-        }
+        $gateways[] = 'RGY_WiPay_Gateway';
         return $gateways;
     }
 
@@ -166,7 +204,7 @@ function rgy_wipay_deactivate() {
 
 add_action('rgy_wipay_cleanup_pending_orders', 'rgy_wipay_do_cleanup_pending_orders');
 function rgy_wipay_do_cleanup_pending_orders() {
-    if (!function_exists('wc_get_orders')) {
+    if (!class_exists('RGY_WiPay_Return')) {
         return;
     }
 
@@ -181,15 +219,33 @@ function rgy_wipay_do_cleanup_pending_orders() {
         'status'         => 'pending',
         'payment_method' => 'rgy_wipay',
         'date_created'   => '<' . (time() - $max_age),
-        'limit'          => 50,
+        'limit'          => -1,
         'return'         => 'ids',
     ));
 
+    $cancelled = 0;
     foreach ($orders as $order_id) {
-        $order = wc_get_order($order_id);
-        if (!$order || $order->is_paid()) {
+        $lock = RGY_WiPay_Return::lock_order($order_id);
+        if (!$lock) {
             continue;
         }
-        $order->update_status('cancelled', __('Auto-cancelled: WiPay payment was not completed within the allowed window.', 'revamped-wipay-woocommerce'));
+        $order = RGY_WiPay_Return::fresh_order($order_id);
+        $stale = $order
+            && $order->has_status('pending')
+            && 'admin' !== $order->get_created_via()
+            && '' === (string) $order->get_meta('_rgy_wipay_paid_transaction_id')
+            // The customer may have opened a new payment page for an older order.
+            && (time() - absint($order->get_meta('_rgy_wipay_return_ts'))) >= $max_age;
+        if ($stale) {
+            $order->update_status('cancelled', __('Auto-cancelled: WiPay payment was not completed within the allowed window.', 'revamped-wipay-woocommerce'));
+        }
+        RGY_WiPay_Return::unlock($lock);
+        if (!$stale) {
+            continue;
+        }
+        // The rest wait for the next day, so one run stays short.
+        if (++$cancelled >= 50) {
+            break;
+        }
     }
 }

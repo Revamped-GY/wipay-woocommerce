@@ -8,7 +8,8 @@ declare(strict_types=1);
 define('ABSPATH', __DIR__ . '/');
 define('HOUR_IN_SECONDS', 3600);
 define('RGY_WIPAY_WC_FILE', dirname(__DIR__) . '/revamped-wipay-woocommerce.php');
-define('RGY_WIPAY_WC_VERSION', '1.3.0');
+define('RGY_WIPAY_WC_URL', 'https://store.example/wp-content/plugins/revamped-wipay-woocommerce/');
+define('RGY_WIPAY_WC_VERSION', '1.4.0');
 define('RGY_WIPAY_UPDATE_JSON_URL', 'https://revamped.gy/updates/revamped-wipay-woocommerce.json');
 
 final class WP_Error {
@@ -91,24 +92,24 @@ function github_release(string $version, array $assets, array $extra = array()):
     ), $extra)));
 }
 
-$api = 'https://api.github.com/repos/Revamped-GY/Woocomerce-Wipay-Plugin-Revamped/releases/latest';
-$zip = 'https://github.com/Revamped-GY/Woocomerce-Wipay-Plugin-Revamped/releases/download/v1.4.0/revamped-wipay-woocommerce-v1.4.0.zip';
+$api = 'https://api.github.com/repos/Revamped-GY/wipay-woocommerce/releases/latest';
+$zip = 'https://github.com/Revamped-GY/wipay-woocommerce/releases/download/v9.9.9/revamped-wipay-woocommerce-v9.9.9.zip';
 $sha = $zip . '.sha256';
 $hash = hash('sha256', 'package');
 $updater = RGY_WiPay_Updater::instance();
 
-check($updater->get_repo() === 'Revamped-GY/Woocomerce-Wipay-Plugin-Revamped', 'The default repository is the Revamped-GY repository.');
+check($updater->get_repo() === 'Revamped-GY/wipay-woocommerce', 'The default repository is the Revamped-GY repository.');
 
 // A complete release is read from GitHub.
 reset_state();
-$http[$api] = github_release('1.4.0', array(
+$http[$api] = github_release('9.9.9', array(
     array('name' => 'revamped-wipay-woocommerce.zip', 'browser_download_url' => 'https://github.com/x/latest.zip'),
-    array('name' => 'revamped-wipay-woocommerce-v1.4.0.zip', 'browser_download_url' => $zip),
-    array('name' => 'revamped-wipay-woocommerce-v1.4.0.zip.sha256', 'browser_download_url' => $sha),
+    array('name' => 'revamped-wipay-woocommerce-v9.9.9.zip', 'browser_download_url' => $zip),
+    array('name' => 'revamped-wipay-woocommerce-v9.9.9.zip.sha256', 'browser_download_url' => $sha),
 ));
-$http[$sha] = array('code' => 200, 'body' => $hash . "  revamped-wipay-woocommerce-v1.4.0.zip\n");
+$http[$sha] = array('code' => 200, 'body' => $hash . "  revamped-wipay-woocommerce-v9.9.9.zip\n");
 $info = $updater->get_remote_info(true);
-check(is_array($info) && $info['version'] === '1.4.0', 'The release version is read from the tag.');
+check(is_array($info) && $info['version'] === '9.9.9', 'The release version is read from the tag.');
 check(is_array($info) && $info['download_url'] === $zip, 'Only the exact versioned ZIP is used, not the fixed-name copy.');
 check(is_array($info) && $info['package_sha256'] === $hash, 'The SHA-256 value comes from the sidecar file.');
 check(is_array($info) && $info['source'] === 'github', 'GitHub is the first source.');
@@ -118,45 +119,45 @@ $t = (object) array('checked' => array('revamped-wipay-woocommerce/revamped-wipa
 $t = $updater->inject_update($t);
 check(isset($t->response['revamped-wipay-woocommerce/revamped-wipay-woocommerce.php']), 'An older install is offered the update.');
 check(($t->response['revamped-wipay-woocommerce/revamped-wipay-woocommerce.php']->package ?? '') === $zip, 'The offered package is the verified release ZIP.');
-$t = (object) array('checked' => array('revamped-wipay-woocommerce/revamped-wipay-woocommerce.php' => '1.4.0'), 'response' => array(), 'no_update' => array());
+$t = (object) array('checked' => array('revamped-wipay-woocommerce/revamped-wipay-woocommerce.php' => '9.9.9'), 'response' => array(), 'no_update' => array());
 $t = $updater->inject_update($t);
 check(empty($t->response) && isset($t->no_update['revamped-wipay-woocommerce/revamped-wipay-woocommerce.php']), 'A current install is listed in no_update so the auto-update toggle shows.');
 
 // Missing checksum, drafts, pre-releases and other hosts are refused.
 reset_state();
-$http[$api] = github_release('1.4.0', array(array('name' => 'revamped-wipay-woocommerce-v1.4.0.zip', 'browser_download_url' => $zip)));
+$http[$api] = github_release('9.9.9', array(array('name' => 'revamped-wipay-woocommerce-v9.9.9.zip', 'browser_download_url' => $zip)));
 check($updater->get_remote_info(true) === null, 'A release without a checksum file is not offered.');
 
 reset_state();
-$http[$api] = github_release('1.4.0', array(
-    array('name' => 'revamped-wipay-woocommerce-v1.4.0.zip', 'browser_download_url' => $zip),
-    array('name' => 'revamped-wipay-woocommerce-v1.4.0.zip.sha256', 'browser_download_url' => $sha),
+$http[$api] = github_release('9.9.9', array(
+    array('name' => 'revamped-wipay-woocommerce-v9.9.9.zip', 'browser_download_url' => $zip),
+    array('name' => 'revamped-wipay-woocommerce-v9.9.9.zip.sha256', 'browser_download_url' => $sha),
 ), array('prerelease' => true));
 $http[$sha] = array('code' => 200, 'body' => $hash);
 check($updater->get_remote_info(true) === null, 'A pre-release is not offered.');
 
 reset_state();
-$http[$api] = github_release('1.4.0', array(
-    array('name' => 'revamped-wipay-woocommerce-v1.4.0.zip', 'browser_download_url' => 'https://evil.example/revamped-wipay-woocommerce-v1.4.0.zip'),
-    array('name' => 'revamped-wipay-woocommerce-v1.4.0.zip.sha256', 'browser_download_url' => $sha),
+$http[$api] = github_release('9.9.9', array(
+    array('name' => 'revamped-wipay-woocommerce-v9.9.9.zip', 'browser_download_url' => 'https://evil.example/revamped-wipay-woocommerce-v9.9.9.zip'),
+    array('name' => 'revamped-wipay-woocommerce-v9.9.9.zip.sha256', 'browser_download_url' => $sha),
 ));
 $http[$sha] = array('code' => 200, 'body' => $hash);
 check($updater->get_remote_info(true) === null, 'A package on another host is not offered.');
 
 reset_state();
-$http[$api] = github_release('1.4.0', array(
-    array('name' => 'revamped-wipay-woocommerce-v1.4.0.zip', 'browser_download_url' => $zip),
-    array('name' => 'revamped-wipay-woocommerce-v1.4.0.zip', 'browser_download_url' => $zip . '?copy'),
-    array('name' => 'revamped-wipay-woocommerce-v1.4.0.zip.sha256', 'browser_download_url' => $sha),
+$http[$api] = github_release('9.9.9', array(
+    array('name' => 'revamped-wipay-woocommerce-v9.9.9.zip', 'browser_download_url' => $zip),
+    array('name' => 'revamped-wipay-woocommerce-v9.9.9.zip', 'browser_download_url' => $zip . '?copy'),
+    array('name' => 'revamped-wipay-woocommerce-v9.9.9.zip.sha256', 'browser_download_url' => $sha),
 ));
 $http[$sha] = array('code' => 200, 'body' => $hash);
 check($updater->get_remote_info(true) === null, 'Two packages with the same name are refused.');
 
 // The revamped.gy file is used when GitHub cannot be reached.
 reset_state();
-$manifest_zip = 'https://revamped.gy/updates/revamped-wipay-woocommerce-v1.4.0.zip';
+$manifest_zip = 'https://revamped.gy/updates/revamped-wipay-woocommerce-v9.9.9.zip';
 $http[RGY_WIPAY_UPDATE_JSON_URL] = array('code' => 200, 'body' => json_encode(array(
-    'version' => '1.4.0',
+    'version' => '9.9.9',
     'download_url' => $manifest_zip,
     'package_sha256' => strtoupper($hash),
     'sections' => array('changelog' => '<p>Notes</p>'),
@@ -167,15 +168,15 @@ check(is_array($info) && $info['package_sha256'] === $hash, 'The fallback checks
 
 reset_state();
 $http[RGY_WIPAY_UPDATE_JSON_URL] = array('code' => 200, 'body' => json_encode(array(
-    'version' => '1.4.0',
-    'download_url' => 'https://other.example/revamped-wipay-woocommerce-v1.4.0.zip',
+    'version' => '9.9.9',
+    'download_url' => 'https://other.example/revamped-wipay-woocommerce-v9.9.9.zip',
     'package_sha256' => $hash,
 )));
 check($updater->get_remote_info(true) === null, 'A fallback package on another host is refused.');
 
 reset_state();
 $http[RGY_WIPAY_UPDATE_JSON_URL] = array('code' => 200, 'body' => json_encode(array(
-    'version' => '1.4.0',
+    'version' => '9.9.9',
     'download_url' => $manifest_zip,
 )));
 check($updater->get_remote_info(true) === null, 'A fallback package without a checksum is refused.');
@@ -191,9 +192,9 @@ check($updater->get_remote_info() === null && count($http_log) === $calls, 'A re
 
 // Download checks.
 reset_state();
-$http[$api] = github_release('1.4.0', array(
-    array('name' => 'revamped-wipay-woocommerce-v1.4.0.zip', 'browser_download_url' => $zip),
-    array('name' => 'revamped-wipay-woocommerce-v1.4.0.zip.sha256', 'browser_download_url' => $sha),
+$http[$api] = github_release('9.9.9', array(
+    array('name' => 'revamped-wipay-woocommerce-v9.9.9.zip', 'browser_download_url' => $zip),
+    array('name' => 'revamped-wipay-woocommerce-v9.9.9.zip.sha256', 'browser_download_url' => $sha),
 ));
 $http[$sha] = array('code' => 200, 'body' => $hash);
 $updater->get_remote_info(true);

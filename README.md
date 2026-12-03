@@ -1,130 +1,92 @@
-# Revamped WiPay Gateway for WooCommerce
+# WiPay for WooCommerce
 
-A WooCommerce payment gateway that accepts card payments through WiPay's hosted payment page.
+Take credit and debit card payments in WooCommerce with [WiPay](https://wipayfinancial.com). Works with WiPay accounts in Guyana, Trinidad and Tobago, Jamaica and Barbados.
 
-Customers select WiPay at checkout, are redirected to WiPay to enter their card details, then return to your site where WooCommerce confirms the payment and updates the order.
+Customers pay on WiPay's own page, so card numbers never touch your store. When they return, the payment is checked and the order is updated.
 
-## Main features
+[Download the latest version](https://github.com/Revamped-GY/wipay-woocommerce/releases/latest/download/revamped-wipay-woocommerce.zip) · [Product page](https://revamped.gy/wipay-woocommerce-plugin/) · [Changelog](CHANGELOG.md)
 
-- WiPay hosted redirect checkout flow with Sandbox and Live environments
-- WooCommerce Classic Checkout and Blocks Checkout support
-- Optional USD charging with live FX conversion when your store currency is not supported by WiPay
-- Security hardened return handling with signed return token, transaction matching and replay protection
-- Updates through the WordPress updater from GitHub Releases, checked by SHA-256 before install
-- Branded admin Overview and Help pages with status cards and setup guidance
-- Optional debug logging for troubleshooting
+![WiPay settings overview in WordPress](.github/images/settings-overview.webp)
 
-## Tech stack
+## Features
 
-- PHP 7.4 or later
-- WordPress 6.0 or later
-- WooCommerce 6.0 or later
-- WooCommerce Blocks (optional, for Blocks Checkout support)
+- Visa and Mastercard payments on WiPay's hosted page
+- Classic checkout and the WooCommerce Checkout block
+- One settings page with clear steps, a connection check and a checkout preview. It works on a phone
+- Test mode that only store staff can see
+- Charging in US dollars for stores whose currency WiPay does not accept, such as GYD
+- Three fee options: the store pays, the customer pays or the fee is split
+- WiPay transaction ID on the order page and in order emails
+- High-Performance Order Storage (HPOS) support
+- Updates through the normal WordPress updater
 
 ## Requirements
 
-- A WordPress site running WooCommerce
-- A verified WiPay Business Account for live transactions
-- A WiPay API Key for hash validation in live mode
-- HTTPS on the checkout pages
+| | Minimum | Tested up to |
+|---|---|---|
+| WordPress | 6.0 | 7.1 |
+| WooCommerce | 6.0 | 11.3 |
+| PHP | 7.4 | 8.4 |
 
-## Installation
+You also need HTTPS on your store and a verified WiPay business account for live payments.
 
-1. Download `revamped-wipay-woocommerce.zip` from the [latest release](https://github.com/Revamped-GY/Woocomerce-Wipay-Plugin-Revamped/releases/latest).
-2. In WordPress, go to Plugins, then Add New, then Upload Plugin.
-3. Upload the ZIP and activate the plugin.
-4. Go to WooCommerce, then Settings, then Payments.
-5. Enable WiPay and open the gateway settings.
+## Install
 
-## Configuration
+1. Download [revamped-wipay-woocommerce.zip](https://github.com/Revamped-GY/wipay-woocommerce/releases/latest/download/revamped-wipay-woocommerce.zip).
+2. In WordPress, open **Plugins → Add New Plugin → Upload Plugin**, choose the ZIP and activate it.
+3. Open **WiPay** in the WordPress menu.
 
-In the WiPay gateway settings, set:
+## Set up
 
-- Environment: Sandbox for testing or Live for production
-- API Country: the country your WiPay account is registered in
-- Account Number: your live account number
-- API Key: your live API key
-- Charge currency: store currency, or USD if your store currency is not supported by WiPay
-- Fee structure: choose how WiPay fees are handled
+1. Leave the mode on **Test**. WiPay's public test account is already filled in.
+2. If WiPay does not accept your store currency, open **Currency and fees** and choose **US dollars**.
+3. Switch on **Offer WiPay at checkout**, then place an order while signed in as an administrator or shop manager. Test card numbers are under **Help**.
+4. Check that the order moved to Processing or Completed.
+5. Open **WiPay account**, choose **Live**, enter your live account number and API key and make one small real payment.
 
-The plugin includes sandbox defaults so you can test before entering live credentials.
+![WiPay at the WooCommerce Checkout block](.github/images/checkout.webp)
 
-## Usage
+## Currencies
 
-### Checkout flow
+WiPay accepts JMD, TTD and USD. For any other store currency, choose US dollars. The order total is converted at the current rate from [ExchangeRate-API](https://www.exchangerate-api.com) and rounded up to the next whole dollar. The rate and both totals are saved on the order.
 
-1. Customer adds items and goes to checkout.
-2. Customer selects "Credit or Debit Card (WiPay)" and clicks Place Order.
-3. Customer is redirected to the WiPay hosted page.
-4. Customer enters their card details and completes payment.
-5. Customer is redirected back to your site.
-6. The plugin validates the response and marks the order paid or failed.
+WiPay stays hidden at checkout when it cannot charge the order, and the settings page says why.
 
-### Charging in USD
+## Updates
 
-If your store currency is not supported by WiPay, set Charge currency to USD. The plugin converts the order total from your store currency to USD using a live exchange rate, then rounds up to the next whole USD before redirecting to WiPay.
+New versions appear on the WordPress Plugins screen. To install them without clicking anything, switch on **Update automatically** on the WiPay page.
 
-The exchange rate is cached for the duration set in the gateway settings.
+Each release carries a SHA-256 checksum. The download is compared with it before WordPress installs the update.
 
-## Security notes
+## Common questions
 
-- API keys must be kept private. Do not commit them to source control.
-- The plugin does not appear at checkout in Live mode unless an API key is saved, and a successful return without a valid hash is never accepted.
-- One WiPay transaction can pay only one order.
-- The return URL is signed with an HMAC token that expires after 4 hours.
-- Repeated return attempts are rate limited per order and IP.
-- For more details see [SECURITY.md](SECURITY.md).
+**WiPay does not appear at checkout.** Open the WiPay page. The panel at the top of Overview gives the reason. In Test mode only signed-in store staff see WiPay.
 
-## Update process
+**The customer paid but the order is still Pending.** The customer probably closed the browser before returning to the store. Look up the payment in your WiPay dashboard, then update the order by hand.
 
-The plugin checks GitHub Releases on this repository. When a new release is published, WordPress shows the update on the Plugins screen and in Dashboard, then Updates. Auto-updates can be turned on from the Plugins screen.
+**An order note says the hash did not match.** The saved API key differs from the one in your WiPay account. Copy it again.
 
-Each release has `revamped-wipay-woocommerce-vX.Y.Z.zip` and its `.zip.sha256` file. The plugin checks the download against that value before WordPress installs it. If GitHub cannot be reached, it reads `https://revamped.gy/updates/revamped-wipay-woocommerce.json`, which also has to give a SHA-256 value. Versions before 1.3.0 read only that file.
+**How do I refund a payment?** WiPay has no refund API. Refund the payment in your WiPay dashboard, then use **Refund manually** on the WooCommerce order.
 
-To read releases from a fork, use the `rgy_wipay_github_repo` filter:
+**Where are the logs?** Switch on **Keep a log** under Advanced, then open **WooCommerce → Status → Logs** and choose `rgy-wipay`. Customer details and API keys are not logged.
 
-```php
-add_filter('rgy_wipay_github_repo', function() {
-    return 'YourGitHubOrg/your-fork-name';
-});
-```
+## For developers
 
-### Publishing a release
+| Filter | Purpose |
+|---|---|
+| `rgy_wipay_supported_currencies` | Currencies charged without conversion |
+| `rgy_wipay_request_data` | Text WiPay sends back with the payment (`data`) |
+| `rgy_wipay_return_token_ttl` | How long a return link works. The default is 4 hours |
+| `rgy_wipay_pending_order_max_age` | When unpaid orders are cancelled. The default is 4 hours |
+| `rgy_wipay_fx_fallback_max_age` | How old a stored exchange rate may be. The default is 7 days |
+| `rgy_wipay_gateway_icon_url` | Logo shown at checkout |
 
-1. Change the version in the plugin header, `RGY_WIPAY_WC_VERSION` and the readme Stable tag.
-2. Add the version to `CHANGELOG.md` and the readme changelog.
-3. Push to `main`. The release workflow runs the checks, builds the ZIP and its checksum, and publishes the release.
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before you open a pull request. Report security problems as described in [SECURITY.md](SECURITY.md).
 
-## Troubleshooting
+## Support
 
-**Order stays Pending after payment**
-Check WooCommerce, then Status, then Logs. Filter by source `rgy-wipay`. The log shows why the return was rejected.
-
-**Hash validation failed**
-Confirm the API key in the gateway settings matches the environment you are using.
-
-**Order on hold with a transaction already used note**
-The same WiPay transaction was returned for two orders. Check the transaction in the WiPay dashboard before releasing the order.
-
-**WiPay does not appear at checkout**
-WiPay is hidden when Live mode has no API key, or when the store currency is not JMD, TTD or USD and Charge currency is set to the store currency. Set Charge currency to USD.
-
-**Customer charged but order failed**
-The signed return token expired. Check the order notes for the reason. Increase the token TTL with the `rgy_wipay_return_token_ttl` filter if needed.
-
-**Blocks Checkout shows incompatible**
-Update to the latest plugin version and ensure WiPay is enabled in WooCommerce Payments.
-
-## Changelog
-
-See [CHANGELOG.md](CHANGELOG.md) for the full version history.
+Email [contact@revamped.gy](mailto:contact@revamped.gy) or send a WhatsApp message to [+592 720 3747](https://wa.me/5927203747). Include the order number, the time of the payment and the WiPay transaction ID. Never send your API key.
 
 ## Licence
 
-GPLv2 or later. See [LICENSE](LICENSE) for the full text.
-
-## Author
-
-Built and maintained by [Revamped GY](https://revamped.gy).
-
-For support, include the order number, timestamp and the WiPay transaction ID from the order notes or logs.
+[GPLv2 or later](LICENSE). Made by [Revamped GY](https://revamped.gy). WiPay and WooCommerce are trademarks of their respective owners.

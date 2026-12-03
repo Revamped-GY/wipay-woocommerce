@@ -1,0 +1,1069 @@
+# Copyright (C) 2026 Revamped GY
+# This file is distributed under the GPLv2 or later.
+msgid ""
+msgstr ""
+"Content-Transfer-Encoding: 8bit\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: \n"
+"Last-Translator: \n"
+"MIME-Version: 1.0\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"POT-Creation-Date: 2026-12-03T15:58:32+00:00\n"
+"Project-Id-Version: Revamped WiPay Gateway for WooCommerce 1.4.0\n"
+"Report-Msgid-Bugs-To: https://github.com/Revamped-GY/wipay-woocommerce/issues\n"
+"X-Domain: revamped-wipay-woocommerce\n"
+"X-Generator: WP-CLI 3.0.1\n"
+
+#. Plugin Name of the plugin
+#: revamped-wipay-woocommerce.php:3
+msgid "Revamped WiPay Gateway for WooCommerce"
+msgstr ""
+
+#. Plugin URI of the plugin
+#: revamped-wipay-woocommerce.php:4
+msgid "https://revamped.gy/wipay-woocommerce-plugin/"
+msgstr ""
+
+#. Description of the plugin
+#: revamped-wipay-woocommerce.php:5
+msgid "Take credit and debit card payments in WooCommerce with WiPay. Customers pay on WiPay's hosted page and the order is checked and updated when they return."
+msgstr ""
+
+#. Author of the plugin
+#: revamped-wipay-woocommerce.php:7
+msgid "Revamped GY"
+msgstr ""
+
+#. Author URI of the plugin
+#: revamped-wipay-woocommerce.php:8
+msgid "https://revamped.gy"
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:48
+#: includes/class-rgy-wipay-admin.php:49
+#: includes/class-rgy-wipay-gateway.php:46
+#: includes/class-rgy-wipay-gateway.php:91
+#: includes/views/settings-page.php:30
+msgid "WiPay"
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:72
+msgid "Settings"
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:84
+msgid "When you pay by card we send your name, email address, phone number, billing address and order total to WiPay so it can show you its payment page. You enter your card details on WiPay's page. We do not receive or store them. We keep the WiPay transaction ID with your order."
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:97
+msgid "Saving…"
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:98
+#: includes/views/settings-page.php:220
+msgid "Save changes"
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:99
+msgid "Nothing was saved. Check your internet connection and try again."
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:100
+msgid "Nothing was saved. Your sign-in has expired: reload the page and sign in again."
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:101
+msgid "The website had an error, so the change may not be saved. Reload the page to check."
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:102
+msgid "Checking with WiPay…"
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:103
+msgid "Getting the rate…"
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:104
+msgid "Copied"
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:105
+#: includes/class-rgy-wipay-admin.php:436
+msgid "Show"
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:106
+msgid "Hide"
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:137
+msgid "Nothing was saved. Reload the page and try again."
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:140
+#: includes/class-rgy-wipay-admin.php:172
+msgid "You do not have permission to change these settings."
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:149
+msgid "Nothing was saved. Check the marked fields."
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:155
+#: includes/views/settings-page.php:35
+msgid "Changes saved."
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:193
+msgid "WooCommerce is not active."
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:198
+msgid "Wait a few seconds before checking again."
+msgstr ""
+
+#. translators: %s: answer from WiPay
+#: includes/class-rgy-wipay-admin.php:205
+#, php-format
+msgid "WiPay did not accept these details: %s"
+msgstr ""
+
+#. translators: 1: Test or Live, 2: country
+#: includes/class-rgy-wipay-admin.php:211
+#, php-format
+msgid "WiPay accepted your account number (%1$s mode, %2$s). No card was charged. The API key is checked when the first payment comes back."
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:222
+msgid "The exchange rate could not be fetched. Try again in a few minutes."
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:275
+msgid "Not saved yet"
+msgstr ""
+
+#. translators: %s: last four characters of the API key
+#: includes/class-rgy-wipay-admin.php:280
+#, php-format
+msgid "Saved, ends in %s"
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:283
+msgid "Saved"
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:299
+msgid "No rate yet. It is fetched at the next WiPay checkout."
+msgstr ""
+
+#. translators: 1: store currency per US dollar, 2: example total, 3: example in USD, 4: time
+#: includes/class-rgy-wipay-admin.php:304
+#, php-format
+msgid "1 USD = %1$s. An order of %2$s is charged as USD %3$s. Rate from %4$s."
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:318
+msgid "Off"
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:320
+#: includes/class-rgy-wipay-settings.php:60
+msgid "Live"
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:322
+msgid "Test mode"
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:338
+msgid "WiPay is switched off"
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:339
+msgid "Customers do not see it at checkout. Switch it on below when you are ready."
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:342
+#: includes/class-rgy-wipay-admin.php:350
+msgid "WiPay is hidden at checkout"
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:344
+msgid "Live mode needs your WiPay account number."
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:345
+msgid "Live mode needs your WiPay API key. It proves that a payment really came from WiPay."
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:347
+msgid "Add account details"
+msgstr ""
+
+#. translators: %s: currency code
+#: includes/class-rgy-wipay-admin.php:352
+#, php-format
+msgid "WiPay cannot charge in %s. Charge customers in US dollars instead."
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:354
+msgid "Change the currency"
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:356
+msgid "WiPay is in Test mode"
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:358
+msgid "Every customer sees WiPay and no money is collected. Test orders are marked as paid."
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:359
+msgid "Only signed-in store staff see WiPay at checkout. Place a test order, then switch to Live."
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:361
+msgid "Switch to Live"
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:364
+msgid "Customers can pay with WiPay"
+msgstr ""
+
+#. translators: %s: currency code
+#: includes/class-rgy-wipay-admin.php:366
+#, php-format
+msgid "Live card payments are charged in %s."
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:383
+msgid "WiPay accepts the currency you charge in."
+msgstr ""
+
+#. translators: %s: currency code
+#: includes/class-rgy-wipay-admin.php:385
+#, php-format
+msgid "WiPay cannot charge in %s."
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:389
+msgid "Live account details"
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:389
+msgid "Account number and API key are saved."
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:389
+msgid "Add the account number and API key from your WiPay account."
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:390
+msgid "Currency"
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:391
+msgid "Secure website (HTTPS)"
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:391
+msgid "Your store address uses HTTPS."
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:391
+msgid "Your store address does not use HTTPS. Ask your host to turn it on before taking live payments."
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:392
+msgid "Live mode"
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:392
+msgid "Real payments are switched on."
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:392
+msgid "Switch to Live after a successful test order."
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:395
+#: includes/class-rgy-wipay-gateway.php:110
+#: includes/views/settings-page.php:164
+msgid "WiPay address"
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:395
+msgid "The saved address is not on wipayfinancial.com, so the address for your country is used. Clear it under Advanced."
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:400
+msgid "Done."
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:400
+msgid "To do."
+msgstr ""
+
+#. translators: %s: setup step
+#: includes/class-rgy-wipay-admin.php:403
+#, php-format
+msgid "Open: %s"
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:403
+msgid "Open"
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:439
+msgid "Remove the saved key"
+msgstr ""
+
+#: includes/class-rgy-wipay-admin.php:473
+msgid "You do not have permission to open this page."
+msgstr ""
+
+#: includes/class-rgy-wipay-gateway.php:47
+msgid "Customers pay by card on WiPay's hosted page, then return to the store."
+msgstr ""
+
+#: includes/class-rgy-wipay-gateway.php:75
+#: includes/views/settings-page.php:112
+msgid "WiPay will charge you in USD. The final USD amount is calculated when you place the order."
+msgstr ""
+
+#: includes/class-rgy-wipay-gateway.php:104
+#: includes/views/settings-page.php:56
+msgid "Offer WiPay at checkout"
+msgstr ""
+
+#: includes/class-rgy-wipay-gateway.php:105
+#: includes/views/settings-page.php:103
+msgid "Name at checkout"
+msgstr ""
+
+#: includes/class-rgy-wipay-gateway.php:106
+#: includes/views/settings-page.php:104
+msgid "Text under the name"
+msgstr ""
+
+#: includes/class-rgy-wipay-gateway.php:107
+#: includes/views/settings-page.php:69
+msgid "Mode"
+msgstr ""
+
+#: includes/class-rgy-wipay-gateway.php:108
+#: includes/views/settings-page.php:85
+msgid "Who sees WiPay in Test mode"
+msgstr ""
+
+#: includes/class-rgy-wipay-gateway.php:109
+msgid "WiPay account country"
+msgstr ""
+
+#: includes/class-rgy-wipay-gateway.php:111
+#: includes/views/settings-page.php:77
+msgid "Live account number"
+msgstr ""
+
+#: includes/class-rgy-wipay-gateway.php:112
+#: includes/views/settings-page.php:78
+msgid "Live API key"
+msgstr ""
+
+#: includes/class-rgy-wipay-gateway.php:113
+#: includes/views/settings-page.php:83
+msgid "Test account number"
+msgstr ""
+
+#: includes/class-rgy-wipay-gateway.php:114
+#: includes/views/settings-page.php:84
+msgid "Test API key"
+msgstr ""
+
+#: includes/class-rgy-wipay-gateway.php:115
+#: includes/views/settings-page.php:145
+msgid "WiPay fee"
+msgstr ""
+
+#: includes/class-rgy-wipay-gateway.php:116
+#: includes/views/settings-page.php:122
+msgid "Charge customers in"
+msgstr ""
+
+#: includes/class-rgy-wipay-gateway.php:117
+msgid "Update the exchange rate every (minutes)"
+msgstr ""
+
+#: includes/class-rgy-wipay-gateway.php:118
+#: includes/views/settings-page.php:161
+msgid "Address check (AVS)"
+msgstr ""
+
+#: includes/class-rgy-wipay-gateway.php:119
+#: includes/views/settings-page.php:163
+msgid "Origin name"
+msgstr ""
+
+#: includes/class-rgy-wipay-gateway.php:120
+#: includes/views/settings-page.php:105
+msgid "Card type"
+msgstr ""
+
+#: includes/class-rgy-wipay-gateway.php:121
+#: includes/views/settings-page.php:157
+msgid "Keep a log"
+msgstr ""
+
+#: includes/class-rgy-wipay-gateway.php:396
+msgid "WiPay could not be reached."
+msgstr ""
+
+#: includes/class-rgy-wipay-gateway.php:410
+msgid "WiPay did not return a payment page."
+msgstr ""
+
+#: includes/class-rgy-wipay-gateway.php:427
+msgid "Enter your live account number first."
+msgstr ""
+
+#: includes/class-rgy-wipay-gateway.php:460
+msgid "Payment error. Order not found."
+msgstr ""
+
+#: includes/class-rgy-wipay-gateway.php:469
+msgid "Card payment is not available for this order. Please choose another payment method or contact the store."
+msgstr ""
+
+#: includes/class-rgy-wipay-gateway.php:475
+msgid "The USD total could not be calculated. Please try again in a few minutes or choose another payment method."
+msgstr ""
+
+#: includes/class-rgy-wipay-gateway.php:519
+msgid "Card payment is not available right now. Please try again or choose another payment method."
+msgstr ""
+
+#: includes/class-rgy-wipay-gateway.php:526
+msgid "This order is being updated. Please wait a moment and try again."
+msgstr ""
+
+#: includes/class-rgy-wipay-gateway.php:577
+msgid "Awaiting WiPay payment."
+msgstr ""
+
+#: includes/class-rgy-wipay-gateway.php:592
+msgid "WiPay has no automatic refunds. Refund the payment in your WiPay dashboard, then use \"Refund manually\" in WooCommerce."
+msgstr ""
+
+#: includes/class-rgy-wipay-return.php:58
+msgid "Payment verification failed. Please try again or contact the store."
+msgstr ""
+
+#: includes/class-rgy-wipay-return.php:63
+msgid "Too many payment verification attempts. Please try again later."
+msgstr ""
+
+#: includes/class-rgy-wipay-return.php:97
+msgid "Your payment is being confirmed. Please keep this page open. It reloads by itself."
+msgstr ""
+
+#: includes/class-rgy-wipay-return.php:97
+msgid "Reload now"
+msgstr ""
+
+#: includes/class-rgy-wipay-return.php:98
+msgid "Confirming your payment"
+msgstr ""
+
+#. translators: %s: transaction id
+#: includes/class-rgy-wipay-return.php:110
+#, php-format
+msgid "WiPay took a payment for this order, but the order was busy and could not be updated. Transaction ID: %s. Check the WiPay dashboard, then complete or refund the order."
+msgstr ""
+
+#: includes/class-rgy-wipay-return.php:156
+msgid "Your card payment was not completed. Please try again or choose another payment method."
+msgstr ""
+
+#: includes/class-rgy-wipay-return.php:176
+msgid "WiPay took your card payment. The store will check it before your order goes ahead. Please do not pay again."
+msgstr ""
+
+#. translators: 1: transaction id, 2: payment method
+#: includes/class-rgy-wipay-return.php:245
+#, php-format
+msgid "WiPay took a payment for this order, but the customer had changed the payment method to %2$s. Transaction ID: %1$s. Check the WiPay dashboard, then complete the order or refund the payment."
+msgstr ""
+
+#. translators: 1: transaction id, 2: transaction ids already recorded
+#: includes/class-rgy-wipay-return.php:248
+#, php-format
+msgid "WiPay took another payment for this order. Transaction ID: %1$s. Already recorded: %2$s. Check the WiPay dashboard and refund any payment that is not needed."
+msgstr ""
+
+#. translators: 1: transaction id, 2: order status
+#: includes/class-rgy-wipay-return.php:251
+#, php-format
+msgid "WiPay took a payment for this order when it was already %2$s. Transaction ID: %1$s. Check that the customer has not paid twice."
+msgstr ""
+
+#. translators: %s: transaction id
+#: includes/class-rgy-wipay-return.php:280
+#, php-format
+msgid "Transaction ID: %s."
+msgstr ""
+
+#: includes/class-rgy-wipay-return.php:287
+msgid "Payment verification failed. Please contact the store before paying again."
+msgstr ""
+
+#. translators: %s: message returned by WiPay
+#: includes/class-rgy-wipay-return.php:296
+#, php-format
+msgid "WiPay payment failed: %s"
+msgstr ""
+
+#: includes/class-rgy-wipay-return.php:299
+msgid "WiPay payment failed."
+msgstr ""
+
+#: includes/class-rgy-wipay-return.php:342
+msgid "WiPay returned success without a transaction ID. The order was not marked paid."
+msgstr ""
+
+#: includes/class-rgy-wipay-return.php:345
+msgid "WiPay returned a transaction that was not opened for this order. The order was not marked paid."
+msgstr ""
+
+#. translators: 1: returned order id, 2: expected order id
+#: includes/class-rgy-wipay-return.php:352
+#, php-format
+msgid "WiPay returned order ID %1$s but %2$s was sent. The order was not marked paid."
+msgstr ""
+
+#. translators: 1: returned currency, 2: expected currency
+#: includes/class-rgy-wipay-return.php:358
+#, php-format
+msgid "WiPay returned currency %1$s but %2$s was sent. The order was not marked paid."
+msgstr ""
+
+#. translators: 1: returned total, 2: expected total
+#: includes/class-rgy-wipay-return.php:364
+#, php-format
+msgid "WiPay returned a total of %1$s, which is less than the %2$s sent. The order was not marked paid."
+msgstr ""
+
+#: includes/class-rgy-wipay-return.php:371
+msgid "WiPay returned a test payment, but the store is in Live mode. The order was not marked paid."
+msgstr ""
+
+#: includes/class-rgy-wipay-return.php:374
+msgid "WiPay returned success but no live API key is saved, so the payment could not be checked. The order was not marked paid."
+msgstr ""
+
+#: includes/class-rgy-wipay-return.php:377
+msgid "The WiPay hash did not match. Check that the API key in the WiPay settings is the one shown in your WiPay account. The order was not marked paid."
+msgstr ""
+
+#. translators: 1: transaction id, 2: order numbers
+#: includes/class-rgy-wipay-return.php:415
+#, php-format
+msgid "WiPay transaction %1$s was already used to pay order(s) %2$s. This order was not marked paid. Check the WiPay dashboard."
+msgstr ""
+
+#: includes/class-rgy-wipay-return.php:420
+msgid "Payment verification failed. Please contact the store."
+msgstr ""
+
+#: includes/class-rgy-wipay-return.php:440
+msgid "WooCommerce could not mark the order paid."
+msgstr ""
+
+#. translators: 1: transaction id, 2: message
+#: includes/class-rgy-wipay-return.php:445
+#, php-format
+msgid "WiPay payment completed. Transaction ID: %1$s. Message: %2$s"
+msgstr ""
+
+#: includes/class-rgy-wipay-return.php:447
+msgid "Refund the difference if the customer paid too much."
+msgstr ""
+
+#: includes/class-rgy-wipay-return.php:450
+msgid "This was a test payment. No money was collected."
+msgstr ""
+
+#. translators: 1: transaction id, 2: reason
+#: includes/class-rgy-wipay-return.php:464
+#, php-format
+msgid "WiPay took a payment for this order. Transaction ID: %1$s. %2$s Check the WiPay dashboard, then complete or refund the order."
+msgstr ""
+
+#: includes/class-rgy-wipay-return.php:472
+msgid "The customer came back after the payment link had expired."
+msgstr ""
+
+#. translators: 1: total when the payment page was opened, 2: total now
+#: includes/class-rgy-wipay-return.php:484
+#, php-format
+msgid "The order total was %1$s when the payment page was opened and is %2$s now."
+msgstr ""
+
+#: includes/class-rgy-wipay-settings.php:25
+msgid "Credit or Debit Card (WiPay)"
+msgstr ""
+
+#: includes/class-rgy-wipay-settings.php:26
+msgid "You will pay by card on WiPay's secure page."
+msgstr ""
+
+#: includes/class-rgy-wipay-settings.php:59
+msgid "Test"
+msgstr ""
+
+#: includes/class-rgy-wipay-settings.php:63
+msgid "Only store staff"
+msgstr ""
+
+#: includes/class-rgy-wipay-settings.php:64
+msgid "Everyone"
+msgstr ""
+
+#: includes/class-rgy-wipay-settings.php:67
+msgid "Guyana"
+msgstr ""
+
+#: includes/class-rgy-wipay-settings.php:68
+msgid "Trinidad and Tobago"
+msgstr ""
+
+#: includes/class-rgy-wipay-settings.php:69
+msgid "Jamaica"
+msgstr ""
+
+#: includes/class-rgy-wipay-settings.php:70
+msgid "Barbados"
+msgstr ""
+
+#: includes/class-rgy-wipay-settings.php:73
+msgid "You pay the fee"
+msgstr ""
+
+#: includes/class-rgy-wipay-settings.php:74
+msgid "The customer pays the fee"
+msgstr ""
+
+#: includes/class-rgy-wipay-settings.php:75
+msgid "Split the fee"
+msgstr ""
+
+#: includes/class-rgy-wipay-settings.php:78
+msgid "Store currency"
+msgstr ""
+
+#: includes/class-rgy-wipay-settings.php:79
+msgid "US dollars"
+msgstr ""
+
+#: includes/class-rgy-wipay-settings.php:82
+msgid "Let the customer choose"
+msgstr ""
+
+#: includes/class-rgy-wipay-settings.php:83
+msgid "Visa"
+msgstr ""
+
+#: includes/class-rgy-wipay-settings.php:84
+msgid "Mastercard"
+msgstr ""
+
+#: includes/class-rgy-wipay-settings.php:120
+msgid "Choose one of the options."
+msgstr ""
+
+#: includes/class-rgy-wipay-settings.php:126
+msgid "Enter the name customers see at checkout."
+msgstr ""
+
+#: includes/class-rgy-wipay-settings.php:135
+msgid "Use only the numbers and letters WiPay gave you."
+msgstr ""
+
+#: includes/class-rgy-wipay-settings.php:146
+msgid "This does not look like a WiPay API key. Copy it again from WiPay."
+msgstr ""
+
+#: includes/class-rgy-wipay-settings.php:156
+msgid "Enter an https address on wipayfinancial.com, or leave this empty."
+msgstr ""
+
+#: includes/class-rgy-wipay-settings.php:165
+msgid "Enter a number of minutes from 5 to 1440."
+msgstr ""
+
+#: includes/class-rgy-wipay-settings.php:172
+msgid "Use letters, numbers, dots, dashes and underscores."
+msgstr ""
+
+#: includes/class-rgy-wipay-updater.php:415
+msgid "The WiPay update package does not match the published release. Update stopped."
+msgstr ""
+
+#: includes/class-rgy-wipay-updater.php:419
+msgid "The WiPay update has no SHA-256 value. Update stopped."
+msgstr ""
+
+#: includes/class-rgy-wipay-updater.php:430
+msgid "The WiPay update download could not be checked. Update stopped."
+msgstr ""
+
+#: includes/class-rgy-wipay-updater.php:437
+msgid "The WiPay update file is missing. Update stopped."
+msgstr ""
+
+#: includes/class-rgy-wipay-updater.php:443
+msgid "The WiPay update file failed its SHA-256 check. Update stopped."
+msgstr ""
+
+#: includes/class-rgy-wipay-updater.php:474
+msgid "The WiPay update could not be placed in the plugin folder."
+msgstr ""
+
+#: includes/views/settings-page.php:19
+#: includes/views/settings-page.php:52
+msgid "Overview"
+msgstr ""
+
+#: includes/views/settings-page.php:20
+#: includes/views/settings-page.php:66
+msgid "WiPay account"
+msgstr ""
+
+#: includes/views/settings-page.php:21
+#: includes/views/settings-page.php:99
+msgid "Checkout"
+msgstr ""
+
+#: includes/views/settings-page.php:22
+#: includes/views/settings-page.php:118
+msgid "Currency and fees"
+msgstr ""
+
+#: includes/views/settings-page.php:23
+#: includes/views/settings-page.php:154
+msgid "Advanced"
+msgstr ""
+
+#: includes/views/settings-page.php:24
+#: includes/views/settings-page.php:177
+msgid "Help"
+msgstr ""
+
+#: includes/views/settings-page.php:38
+msgid "WooCommerce is not active. Turn it on under Plugins, then set up WiPay here."
+msgstr ""
+
+#: includes/views/settings-page.php:42
+msgid "WiPay settings"
+msgstr ""
+
+#: includes/views/settings-page.php:52
+msgid "See whether customers can pay and what is left to do."
+msgstr ""
+
+#: includes/views/settings-page.php:56
+msgid "Customers can choose to pay by credit or debit card."
+msgstr ""
+
+#: includes/views/settings-page.php:58
+msgid "Update automatically"
+msgstr ""
+
+#: includes/views/settings-page.php:58
+msgid "New versions are installed by WordPress, usually within a day of release. Recommended, because updates include security fixes."
+msgstr ""
+
+#: includes/views/settings-page.php:62
+msgid "Before you take real payments"
+msgstr ""
+
+#: includes/views/settings-page.php:66
+msgid "Copy these details from your WiPay business account."
+msgstr ""
+
+#: includes/views/settings-page.php:70
+msgid "Try it with test cards. No money is collected."
+msgstr ""
+
+#: includes/views/settings-page.php:71
+msgid "Take real card payments."
+msgstr ""
+
+#: includes/views/settings-page.php:73
+msgid "Country of your WiPay account"
+msgstr ""
+
+#: includes/views/settings-page.php:73
+msgid "The country where the account was opened, not where your customers are."
+msgstr ""
+
+#: includes/views/settings-page.php:77
+msgid "The number WiPay gave your business."
+msgstr ""
+
+#: includes/views/settings-page.php:78
+msgid "Used to prove that a payment came from WiPay. Leave empty to keep the saved key."
+msgstr ""
+
+#: includes/views/settings-page.php:83
+msgid "WiPay's public test account is 1234567890."
+msgstr ""
+
+#: includes/views/settings-page.php:84
+msgid "The key for the public test account is 123. Leave empty to keep the saved key."
+msgstr ""
+
+#: includes/views/settings-page.php:86
+msgid "Signed-in administrators and shop managers."
+msgstr ""
+
+#: includes/views/settings-page.php:87
+msgid "Customers too. They can place orders without paying."
+msgstr ""
+
+#: includes/views/settings-page.php:88
+#: includes/views/settings-page.php:149
+msgid "Recommended"
+msgstr ""
+
+#: includes/views/settings-page.php:92
+msgid "Check connection"
+msgstr ""
+
+#: includes/views/settings-page.php:93
+msgid "Saves your changes, then asks WiPay for a payment page. No card is charged."
+msgstr ""
+
+#: includes/views/settings-page.php:99
+msgid "What customers read when they choose how to pay."
+msgstr ""
+
+#: includes/views/settings-page.php:103
+msgid "Shown beside the WiPay logo."
+msgstr ""
+
+#: includes/views/settings-page.php:104
+msgid "Shown when the customer selects WiPay. Optional."
+msgstr ""
+
+#: includes/views/settings-page.php:105
+msgid "Choose a card only if you want to skip that step on WiPay's page."
+msgstr ""
+
+#: includes/views/settings-page.php:109
+msgid "Preview"
+msgstr ""
+
+#: includes/views/settings-page.php:118
+msgid "How customers are charged and who pays WiPay's fee."
+msgstr ""
+
+#. translators: %s: currency code
+#: includes/views/settings-page.php:124
+#, php-format
+msgid "%s, with no conversion."
+msgstr ""
+
+#. translators: %s: currency code
+#: includes/views/settings-page.php:128
+#, php-format
+msgid "Totals in %s are converted at the current rate and rounded up to the next whole dollar."
+msgstr ""
+
+#: includes/views/settings-page.php:131
+msgid "Your store already uses US dollars."
+msgstr ""
+
+#. translators: %s: currency code
+#: includes/views/settings-page.php:134
+#, php-format
+msgid "WiPay does not accept %s"
+msgstr ""
+
+#: includes/views/settings-page.php:140
+msgid "Get the latest rate"
+msgstr ""
+
+#: includes/views/settings-page.php:141
+msgid "Rates by Exchange Rate API"
+msgstr ""
+
+#: includes/views/settings-page.php:146
+msgid "Customers pay exactly the order total."
+msgstr ""
+
+#: includes/views/settings-page.php:147
+msgid "WiPay adds its fee to the total on its page."
+msgstr ""
+
+#: includes/views/settings-page.php:148
+msgid "WiPay adds part of its fee to the total on its page."
+msgstr ""
+
+#: includes/views/settings-page.php:154
+msgid "Most stores never need to change these."
+msgstr ""
+
+#: includes/views/settings-page.php:157
+msgid "Records each payment step for troubleshooting, without customer details. Switch it off when you are done."
+msgstr ""
+
+#: includes/views/settings-page.php:159
+msgid "Open the WooCommerce logs"
+msgstr ""
+
+#: includes/views/settings-page.php:161
+msgid "Asks the card issuer to compare the billing address. Use it only if WiPay has turned it on for your account."
+msgstr ""
+
+#: includes/views/settings-page.php:162
+msgid "Update the exchange rate every"
+msgstr ""
+
+#: includes/views/settings-page.php:162
+msgid "Minutes, from 5 to 1440. Used only when charging in US dollars."
+msgstr ""
+
+#: includes/views/settings-page.php:163
+msgid "Sent to WiPay with each payment. Change it only if WiPay asks you to."
+msgstr ""
+
+#: includes/views/settings-page.php:164
+msgid "Leave empty to use the address for your country. It must be an https address on wipayfinancial.com."
+msgstr ""
+
+#: includes/views/settings-page.php:167
+msgid "Return address"
+msgstr ""
+
+#: includes/views/settings-page.php:170
+msgid "Copy"
+msgstr ""
+
+#: includes/views/settings-page.php:172
+msgid "Sent to WiPay automatically. Copy it only if WiPay asks for it."
+msgstr ""
+
+#: includes/views/settings-page.php:177
+msgid "Set up, test and solve common problems."
+msgstr ""
+
+#: includes/views/settings-page.php:179
+msgid "Set up in five steps"
+msgstr ""
+
+#: includes/views/settings-page.php:181
+msgid "Stay in Test mode and switch on \"Offer WiPay at checkout\"."
+msgstr ""
+
+#: includes/views/settings-page.php:182
+msgid "If WiPay does not accept your store currency, charge customers in US dollars."
+msgstr ""
+
+#: includes/views/settings-page.php:183
+msgid "Place an order on your own store while signed in and pay with a test card."
+msgstr ""
+
+#: includes/views/settings-page.php:184
+msgid "Check that the order changed to Processing or Completed in WooCommerce."
+msgstr ""
+
+#: includes/views/settings-page.php:185
+msgid "Switch to Live, enter your live account number and API key, then make one small real payment."
+msgstr ""
+
+#: includes/views/settings-page.php:187
+msgid "Test cards"
+msgstr ""
+
+#: includes/views/settings-page.php:192
+msgid "Choose the matching card type on WiPay's page. Use any future expiry date and any three-digit security code. These cards work only in Test mode."
+msgstr ""
+
+#: includes/views/settings-page.php:195
+msgid "Common problems"
+msgstr ""
+
+#: includes/views/settings-page.php:196
+msgid "WiPay does not appear at checkout"
+msgstr ""
+
+#: includes/views/settings-page.php:196
+msgid "The Overview says why. In Test mode, only signed-in store staff see it unless you change that under WiPay account."
+msgstr ""
+
+#: includes/views/settings-page.php:197
+msgid "The customer paid but the order is still Pending"
+msgstr ""
+
+#: includes/views/settings-page.php:197
+msgid "WiPay confirms a payment through the customer's browser. If the customer closed the page too early, the store was not told. Find the payment in your WiPay account by its order number, then update the order yourself."
+msgstr ""
+
+#: includes/views/settings-page.php:198
+msgid "An order note says the hash did not match"
+msgstr ""
+
+#: includes/views/settings-page.php:198
+msgid "The saved API key is not the one in your WiPay account. Copy it again for the mode you use and save. Check the payment in your WiPay account before you complete the order."
+msgstr ""
+
+#: includes/views/settings-page.php:199
+msgid "An order is On hold after a WiPay payment"
+msgstr ""
+
+#: includes/views/settings-page.php:199
+msgid "The order note gives the reason, for example a payment that arrived late or a total that changed. Compare the order with your WiPay account, then complete or refund it."
+msgstr ""
+
+#: includes/views/settings-page.php:200
+msgid "How do I refund a payment?"
+msgstr ""
+
+#: includes/views/settings-page.php:200
+msgid "WiPay has no automatic refunds. Refund the payment in your WiPay account, then use \"Refund manually\" on the WooCommerce order."
+msgstr ""
+
+#: includes/views/settings-page.php:203
+msgid "Contact support"
+msgstr ""
+
+#: includes/views/settings-page.php:204
+msgid "Include the order number, the time of the payment and the WiPay transaction ID from the order. Never send your API key."
+msgstr ""
+
+#: includes/views/settings-page.php:207
+msgid "WhatsApp"
+msgstr ""
+
+#. translators: 1: version number, 2: Revamped GY
+#: includes/views/settings-page.php:212
+#, php-format
+msgid "Version %1$s. Made by %2$s."
+msgstr ""
+
+#: includes/views/settings-page.php:219
+msgid "Discard"
+msgstr ""
+
+#: revamped-wipay-woocommerce.php:119
+msgid "WiPay transaction ID:"
+msgstr ""
+
+#: revamped-wipay-woocommerce.php:176
+msgid "Revamped WiPay Gateway for WooCommerce requires WooCommerce to be installed and active."
+msgstr ""
+
+#: revamped-wipay-woocommerce.php:240
+msgid "Auto-cancelled: WiPay payment was not completed within the allowed window."
+msgstr ""

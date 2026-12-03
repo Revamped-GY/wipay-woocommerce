@@ -1,6 +1,41 @@
 # Changelog
 
-All notable changes to this plugin are documented in this file. Versions follow semantic versioning.
+Versions follow [semantic versioning](https://semver.org).
+
+## [1.4.0] - 2026-12-03
+
+### Added
+- New settings page under **WiPay** in the WordPress menu. It has an overview with the steps left to do, clear sections, saving without a page reload, a connection check with WiPay, a checkout preview and a phone layout. It also works without JavaScript.
+- A switch for automatic updates on the same page.
+- **Who sees WiPay in Test mode**. The default is store staff only.
+- The WiPay transaction ID on the customer's order page and in order emails.
+- WiPay privacy text for the WordPress privacy policy guide.
+
+### Changed
+- In Test mode WiPay is shown only to signed-in store staff, because a test payment marks an order paid without collecting money. Stores that tested with customer accounts can choose Everyone.
+- A payment made on an earlier payment page for the same order is accepted. Before, only the last page opened counted.
+- A genuine payment that arrives on an expired link, or after the order total went up, puts the order on hold with its transaction ID. Before, the customer was sent back to the checkout.
+- A return that fails its checks marks an unpaid order failed and names the transaction, so WooCommerce emails the store.
+- A genuine payment for more than the current order total is noted.
+- The daily clean-up of unpaid orders leaves orders made in the admin area and orders with a recent payment page alone.
+- The WiPay logo is loaded from the store itself.
+- Overview, Help and the gateway settings are now one page. Saved settings are kept.
+- The repository is now [Revamped-GY/wipay-woocommerce](https://github.com/Revamped-GY/wipay-woocommerce). The old address still works, also for updates.
+- Tested with WooCommerce 11.3.
+
+### Fixed
+- An old return link could complete an order again after the shop had refunded, cancelled or reopened it. Each WiPay payment now counts once.
+- A second payment for a paid order is reported in an order note so it can be refunded.
+- A genuine payment made after the customer switched to another payment method was lost. It is now noted and an unpaid order goes on hold.
+- An order paid in one tab while another tab was opening WiPay could go back to Pending.
+- An order the shop set back to Pending can be paid again.
+
+### Security
+- A test payment is refused once the store is in Live mode.
+- A return link with a wrong token no longer writes to the order, and the answer does not show whether the order exists.
+- The settings page and WooCommerce's REST API no longer return saved API keys. The page shows the last four characters.
+- Customer details are sent only to HTTPS addresses on `wipayfinancial.com`. The `rgy_wipay_api_domains` filter adds others.
+- The log no longer contains customer details or the signed return link.
 
 ## [1.3.0] - 2026-11-07
 
@@ -14,7 +49,7 @@ All notable changes to this plugin are documented in this file. Versions follow 
 - The API base URL override and the payment page URL returned by WiPay must use HTTPS.
 
 ### Fixed
-- Updates did not work for copies installed from GitHub. The updater pointed at a repository that does not exist and the 1.2.0 release had no ZIP attached. It now reads releases from `Revamped-GY/Woocomerce-Wipay-Plugin-Revamped` and falls back to the update file on revamped.gy.
+- Updates did not work for copies installed from GitHub. The updater pointed at a repository that does not exist and the 1.2.0 release had no ZIP attached. It now reads releases from `Revamped-GY/wipay-woocommerce` and falls back to the update file on revamped.gy.
 - A failed update check was repeated on every admin page load. It is now remembered for an hour.
 - An update no longer moves the plugin into a different folder, which could leave it deactivated.
 - The stale pending order clean-up was only scheduled on activation, so sites that updated to 1.2.0 never ran it. It is scheduled on load when missing, and it compares order times to the second.
