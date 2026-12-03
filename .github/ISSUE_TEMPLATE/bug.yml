@@ -1,0 +1,29 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Do not post API keys, account numbers or customer details. Report security problems by email to contact@revamped.gy.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: Include the steps, what you expected and any lines from the rgy-wipay log.
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      placeholder: Plugin 1.4.0, WordPress 7.1, WooCommerce 11.3, PHP 8.3
+    validations:
+      required: true
+  - type: dropdown
+    id: checkout
+    attributes:
+      label: Checkout
+      options:
+        - Checkout block
+        - Classic checkout
+        - Not sure
