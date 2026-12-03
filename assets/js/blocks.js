@@ -1,57 +1,40 @@
-( function() {
-    if ( ! window.wc || ! window.wc.wcSettings ) {
+/**
+ * WiPay in the WooCommerce Checkout block.
+ */
+( function ( wc, wp ) {
+    if ( ! wc || ! wc.wcBlocksRegistry || ! wc.wcSettings || ! wp || ! wp.element || ! wp.htmlEntities ) {
         return;
     }
 
-    var blocksRegistry = window.wc.wcBlocksRegistry || window.wc.blocksRegistry || null;
-    if ( ! blocksRegistry || ! blocksRegistry.registerPaymentMethod ) {
-        return;
-    }
+    var el = wp.element.createElement;
+    var decode = wp.htmlEntities.decodeEntities;
+    var settings = wc.wcSettings.getSetting( 'rgy_wipay_data', {} );
+    var title = decode( settings.title || 'WiPay' );
 
-    var registerPaymentMethod = blocksRegistry.registerPaymentMethod;
-    var getSetting = window.wc.wcSettings.getSetting;
-
-    var settings = getSetting( 'rgy_wipay_data', {} );
-
-    var i18n = window.wp && window.wp.i18n ? window.wp.i18n : null;
-    var __ = i18n && i18n.__ ? i18n.__ : function( s ) { return s; };
-
-    var htmlEntities = window.wp && window.wp.htmlEntities ? window.wp.htmlEntities : null;
-    var decodeEntities = htmlEntities && htmlEntities.decodeEntities ? htmlEntities.decodeEntities : function( s ) { return s; };
-
-    var labelText = decodeEntities( settings.title || 'Credit or Debit Card (WiPay)' );
-    var description = decodeEntities( settings.description || '' );
-    var icons = settings.icons || [];
-
-    var el = window.wp && window.wp.element ? window.wp.element.createElement : null;
-    if ( ! el ) {
-        return;
-    }
-
-    var Label = function() {
-        return el( 'span', null, labelText );
-    };
-
-    var Content = function() {
-        return el( 'div', null,
-            el( 'span', null, description ),
-            el( 'br' ),
-            el( 'small', { style: { opacity: 0.7 } }, __( 'You will be redirected to WiPay to complete payment.', 'revamped-wipay-woocommerce' ) )
+    function Label() {
+        return el(
+            'span',
+            { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '4px 12px', width: '100%' } },
+            el( 'span', null, title ),
+            settings.logo_url ? el( 'img', { src: settings.logo_url, alt: 'WiPay', style: { height: '24px', width: 'auto' } } ) : null
         );
-    };
+    }
 
-    registerPaymentMethod( {
+    function Content() {
+        return el( 'div', null, decode( settings.description || '' ) );
+    }
+
+    wc.wcBlocksRegistry.registerPaymentMethod( {
         name: 'rgy_wipay',
-        label: el( Label, null ),
-        ariaLabel: labelText,
-        content: el( Content, null ),
-        edit: el( Content, null ),
-        canMakePayment: function() {
+        label: el( Label ),
+        ariaLabel: title,
+        content: el( Content ),
+        edit: el( Content ),
+        canMakePayment: function () {
             return true;
         },
-        icons: icons,
         supports: {
-            features: settings.supports || [],
+            features: settings.supports || [ 'products' ],
         },
     } );
-} )();
+} )( window.wc, window.wp );

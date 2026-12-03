@@ -322,7 +322,7 @@ final class RGY_WiPay_Updater {
             'tested'       => $this->readme_field('Tested up to'),
             'requires'     => $this->readme_field('Requires at least'),
             'requires_php' => $this->readme_field('Requires PHP'),
-            'icons'        => array(),
+            'icons'        => array('default' => RGY_WIPAY_WC_URL . 'assets/images/wipay-mark.webp'),
             'banners'      => array(),
         );
     }
@@ -527,14 +527,14 @@ final class RGY_WiPay_Updater {
 
     private function description_html() {
         return '<p>Adds WiPay as a WooCommerce payment method. Customers pay by card on WiPay\'s hosted page and return to your site, where the order is checked and updated.</p>'
-            . '<ul><li>Sandbox and Live environments</li><li>Classic and Blocks checkout</li><li>Optional USD charging with an exchange rate, rounded up to the next whole dollar</li><li>Signed return links, hash checks and replay protection</li><li>Updates from GitHub Releases, checked by SHA-256 before install</li></ul>';
+            . '<ul><li>Test and Live modes</li><li>Classic checkout and the Checkout block</li><li>Optional charging in US dollars, converted at the current rate and rounded up to the next whole dollar</li><li>Signed return links, hash checks and replay protection</li><li>Updates from GitHub Releases, checked by SHA-256 before they are installed</li></ul>';
     }
 
     private function installation_html() {
-        return '<ol><li>Upload the ZIP under Plugins, Add New, Upload Plugin, then activate it.</li>'
-            . '<li>Go to WooCommerce, Settings, Payments and enable WiPay.</li>'
-            . '<li>Enter the account number and API key for the environment you use.</li>'
-            . '<li>If WiPay cannot charge your store currency, set Charge currency to USD.</li>'
-            . '<li>Test in Sandbox, then switch to Live.</li></ol>';
+        return '<ol><li>Upload the ZIP under Plugins, Add New Plugin, Upload Plugin, then activate it.</li>'
+            . '<li>Open WiPay in the WordPress menu. It starts in Test mode with WiPay\'s public test account.</li>'
+            . '<li>If WiPay does not accept your store currency, charge customers in US dollars.</li>'
+            . '<li>Switch on "Offer WiPay at checkout" and place a test order while signed in.</li>'
+            . '<li>Enter your live account number and API key, then switch to Live.</li></ol>';
     }
 }

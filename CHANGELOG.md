@@ -1,6 +1,35 @@
 # Changelog
 
-All notable changes to this plugin are documented in this file. Versions follow semantic versioning.
+Versions follow [semantic versioning](https://semver.org).
+
+## [1.4.0] - 2026-12-03
+
+### Added
+- New settings page under **WiPay** in the WordPress menu. It has an overview with the steps left to do, clear sections, saving without a page reload, a connection check with WiPay, a checkout preview and a phone layout. It also works without JavaScript.
+- A switch for automatic updates on the same page.
+- **Who sees WiPay in Test mode**. The default is store staff only.
+- The WiPay transaction ID on the customer's order page and in order emails.
+- WiPay privacy text for the WordPress privacy policy guide.
+
+### Changed
+- In Test mode WiPay is shown only to signed-in store staff, because a test payment marks an order paid without collecting money. Stores that tested with customer accounts can choose Everyone.
+- A payment made on an earlier payment page for the same order is accepted. Before, only the last page opened counted.
+- A genuine payment that arrives on an expired link, or after the order total went up, puts the order on hold with its transaction ID. Before, the customer was sent back to the checkout.
+- The daily clean-up of unpaid orders leaves orders made in the admin area and orders with a recent payment page alone.
+- The WiPay logo is loaded from the store itself.
+- Overview, Help and the gateway settings are now one page. Saved settings are kept.
+- Tested with WooCommerce 11.3.
+
+### Fixed
+- An old return link could change an order that had since been refunded, or cancelled after payment. It no longer can.
+- A second payment for a paid order is reported in an order note so it can be refunded.
+
+### Security
+- A test payment is refused once the store is in Live mode.
+- A return link with a wrong token no longer writes to the order, and the answer does not show whether the order exists.
+- Saved API keys are never sent back to the browser.
+- Customer details are sent only to HTTPS addresses on `wipayfinancial.com`. The `rgy_wipay_api_domains` filter adds others.
+- The log no longer contains customer details or the signed return link.
 
 ## [1.3.0] - 2026-11-07
 

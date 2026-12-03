@@ -33,7 +33,7 @@ class RGY_WiPay_Blocks_Integration extends AbstractPaymentMethodType {
      * Initialise the payment method type.
      */
     public function initialize() {
-        $this->settings = (array) get_option('woocommerce_rgy_wipay_settings', array());
+        $this->settings = RGY_WiPay_Settings::all();
     }
 
     /**
@@ -42,7 +42,7 @@ class RGY_WiPay_Blocks_Integration extends AbstractPaymentMethodType {
      * @return bool
      */
     public function is_active() {
-        return isset($this->settings['enabled']) && $this->settings['enabled'] === 'yes';
+        return 'yes' === $this->settings['enabled'];
     }
 
     /**
@@ -56,15 +56,14 @@ class RGY_WiPay_Blocks_Integration extends AbstractPaymentMethodType {
         if (!wp_script_is($handle, 'registered')) {
             wp_register_script(
                 $handle,
-                (defined('RGY_WIPAY_WC_URL') ? RGY_WIPAY_WC_URL : plugin_dir_url(__FILE__)) . 'assets/js/blocks.js',
+                RGY_WIPAY_WC_URL . 'assets/js/blocks.js',
                 array(
                     'wc-blocks-registry',
                     'wc-settings',
                     'wp-element',
                     'wp-html-entities',
-                    'wp-i18n',
                 ),
-                defined('RGY_WIPAY_WC_VERSION') ? RGY_WIPAY_WC_VERSION : '1.0.0',
+                RGY_WIPAY_WC_VERSION,
                 true
             );
         }
@@ -78,29 +77,12 @@ class RGY_WiPay_Blocks_Integration extends AbstractPaymentMethodType {
      * @return array
      */
     public function get_payment_method_data() {
-        $title = isset($this->settings['title']) ? (string) $this->settings['title'] : __('Credit or Debit Card (WiPay)', 'revamped-wipay-woocommerce');
-        $desc  = isset($this->settings['description']) ? (string) $this->settings['description'] : __('Pay securely via WiPay.', 'revamped-wipay-woocommerce');
-
-        $charge_currency = isset($this->settings['charge_currency']) ? (string) $this->settings['charge_currency'] : 'store';
-        $charge_currency = in_array($charge_currency, array('store', 'usd'), true) ? $charge_currency : 'store';
-        if ('usd' === $charge_currency) {
-            $desc = trim($desc . ' ' . __('WiPay will charge you in USD. The final USD amount is calculated when you place the order.', 'revamped-wipay-woocommerce'));
-        }
-
-        $logo = defined('RGY_WIPAY_LOGO_URL') ? (string) RGY_WIPAY_LOGO_URL : '';
+        $logo = (string) apply_filters('rgy_wipay_gateway_icon_url', RGY_WIPAY_LOGO_URL);
 
         return array(
-            'title'       => $title,
-            'description' => $desc,
+            'title'       => (string) $this->settings['title'],
+            'description' => RGY_WiPay_Gateway::checkout_description($this->settings),
             'logo_url'    => $logo,
-            // Use Blocks native icon rendering so the logo is consistently sized beside the label.
-            'icons'       => !empty($logo) ? array(
-                array(
-                    'id'  => 'wipay',
-                    'src' => $logo,
-                    'alt' => __('WiPay', 'revamped-wipay-woocommerce'),
-                ),
-            ) : array(),
             // Match gateway supports so Blocks can assess compatibility correctly.
             'supports'    => array('products'),
         );
