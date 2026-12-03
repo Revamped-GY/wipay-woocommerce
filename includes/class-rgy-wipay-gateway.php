@@ -22,8 +22,9 @@ class RGY_WiPay_Gateway extends WC_Payment_Gateway {
 
     const META_REQUEST_TRANSACTION_ID = '_rgy_wipay_request_transaction_id';
     const META_PAID_TRANSACTION_ID = '_rgy_wipay_paid_transaction_id';
-    // Every WiPay payment already recorded on the order. Each counts once.
-    const META_KNOWN_PAYMENTS = '_rgy_wipay_known_payments';
+    // One row for every WiPay payment recorded on the order. Each counts once.
+    const META_KNOWN_PAYMENT = '_rgy_wipay_known_payment';
+    const META_IN_PROGRESS = '_rgy_wipay_in_progress';
     const META_RETURN_TS = '_rgy_wipay_return_ts';
     const META_RETURN_TOKEN = '_rgy_wipay_return_token';
 

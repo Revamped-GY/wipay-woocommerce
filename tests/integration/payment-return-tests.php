@@ -215,6 +215,23 @@ rgy_fresh($order)->update_status('cancelled');
 rgy_return($order, "T{$run}6C");
 rgy_check('cancelled' === rgy_fresh($order)->get_status(), 'It does not revive the order after the shop cancels it.');
 
+// A request that died after the order details were saved.
+$order = rgy_order("T{$run}6G");
+$order->add_meta_data(RGY_WiPay_Gateway::META_KNOWN_PAYMENT, "T{$run}6G");
+$order->update_meta_data(RGY_WiPay_Gateway::META_PAID_TRANSACTION_ID, "T{$run}6G");
+$order->update_meta_data(RGY_WiPay_Gateway::META_IN_PROGRESS, "T{$run}6G");
+$order->set_transaction_id("T{$run}6G");
+$order->save();
+rgy_return($order, "T{$run}6G");
+rgy_check(rgy_fresh($order)->is_paid() && '' === rgy_fresh($order)->get_meta(RGY_WiPay_Gateway::META_IN_PROGRESS), 'An interrupted payment is completed when the link is opened again.');
+
+// A payment noted on one order cannot pay another.
+$first = rgy_order("T{$run}6H", array('method' => 'bacs'));
+rgy_return($first, "T{$run}6H");
+$order = rgy_order("T{$run}6H");
+rgy_return($order, "T{$run}6H");
+rgy_check('on-hold' === rgy_fresh($order)->get_status() && !rgy_fresh($order)->get_date_paid(), 'A payment noted on one order cannot pay another.');
+
 // Trashed.
 $order = rgy_order("T{$run}6D");
 rgy_fresh($order)->delete(false);

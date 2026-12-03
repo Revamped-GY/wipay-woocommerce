@@ -16,7 +16,6 @@ if (!defined('ABSPATH')) {
 final class RGY_WiPay_Return {
 
     const NOTICE = 'rgy_wipay_notice';
-    const MAX_TRIES = 4;
 
     /** @var array<string,array> Locks this request holds. */
     private static $locks = array();
@@ -82,17 +81,20 @@ final class RGY_WiPay_Return {
      */
     private static function busy($order) {
         self::log('WiPay return is waiting for another request. order=' . $order->get_id(), 'warning');
-        $try = absint(self::param('rgy_try')) + 1;
-        if ($try <= self::MAX_TRIES) {
+        // Seconds between tries. Together they outlast a lock left by a
+        // request that was killed.
+        $delays = array(3, 10, 40, 60);
+        $try    = absint(self::param('rgy_try'));
+        if (isset($delays[$try])) {
             $query = array();
             foreach (array_keys($_GET) as $name) { // phpcs:ignore WordPress.Security.NonceVerification
                 $query[$name] = rawurlencode(self::param($name));
             }
-            $query['rgy_try'] = $try;
+            $query['rgy_try'] = $try + 1;
             $again = add_query_arg($query, WC()->api_request_url('rgy_wipay_return'));
-            header('Refresh: 3; url=' . esc_url_raw($again));
+            header('Refresh: ' . $delays[$try] . '; url=' . esc_url_raw($again));
             wp_die(
-                '<p>' . esc_html__('Your payment is being confirmed. This page reloads by itself in a few seconds.', 'revamped-wipay-woocommerce') . '</p><p><a href="' . esc_url($again) . '">' . esc_html__('Reload now', 'revamped-wipay-woocommerce') . '</a></p>',
+                '<p>' . esc_html__('Your payment is being confirmed. Please keep this page open. It reloads by itself.', 'revamped-wipay-woocommerce') . '</p><p><a href="' . esc_url($again) . '">' . esc_html__('Reload now', 'revamped-wipay-woocommerce') . '</a></p>',
                 esc_html__('Confirming your payment', 'revamped-wipay-woocommerce'),
                 array('response' => 503)
             );
@@ -128,7 +130,7 @@ final class RGY_WiPay_Return {
 
         // Each WiPay payment counts once, whatever the shop did with the order
         // afterwards. It may have been refunded since.
-        if ($genuine && self::is_known($order, $transaction_id)) {
+        if ($genuine && self::is_known($order, $transaction_id) && !self::was_interrupted($order, $transaction_id)) {
             return self::received_url($order, $order->has_status('on-hold') ? 'review' : '');
         }
 
@@ -187,16 +189,36 @@ final class RGY_WiPay_Return {
     }
 
     private static function known_payments($order) {
-        $known   = $order->get_meta(RGY_WiPay_Gateway::META_KNOWN_PAYMENTS);
-        $known   = is_array($known) ? $known : array();
-        // Orders from before 1.4.0 have only these.
-        $known[] = (string) $order->get_meta(RGY_WiPay_Gateway::META_PAID_TRANSACTION_ID);
-        $known[] = (string) $order->get_transaction_id();
+        // Orders from before 1.4.0 have only these two.
+        $known = array((string) $order->get_meta(RGY_WiPay_Gateway::META_PAID_TRANSACTION_ID), (string) $order->get_transaction_id());
+        foreach ($order->get_meta(RGY_WiPay_Gateway::META_KNOWN_PAYMENT, false) as $row) {
+            $known[] = (string) $row->value;
+        }
         return array_values(array_unique(array_filter($known, 'strlen')));
     }
 
-    private static function remember_payment($order, $transaction_id) {
-        $order->update_meta_data(RGY_WiPay_Gateway::META_KNOWN_PAYMENTS, array_merge(self::known_payments($order), array($transaction_id)));
+    /**
+     * Saved before the order changes. WooCommerce can store the details of an
+     * order before its status, so a request that dies in between would leave
+     * a payment that looks recorded on an unpaid order.
+     */
+    private static function begin($order, $transaction_id) {
+        $order->update_meta_data(RGY_WiPay_Gateway::META_IN_PROGRESS, $transaction_id);
+        $order->save();
+        if (!self::is_known($order, $transaction_id)) {
+            $order->add_meta_data(RGY_WiPay_Gateway::META_KNOWN_PAYMENT, $transaction_id);
+        }
+    }
+
+    private static function finish($order) {
+        $order->delete_meta_data(RGY_WiPay_Gateway::META_IN_PROGRESS);
+        $order->save();
+    }
+
+    private static function was_interrupted($order, $transaction_id) {
+        return $transaction_id === (string) $order->get_meta(RGY_WiPay_Gateway::META_IN_PROGRESS)
+            && $order->has_status(array('pending', 'failed', 'cancelled'))
+            && !$order->get_date_paid();
     }
 
     /**
@@ -216,7 +238,8 @@ final class RGY_WiPay_Return {
      * complete the order.
      */
     private static function note_extra_payment($order, $transaction_id) {
-        $known = self::known_payments($order);
+        $known = array_diff(self::known_payments($order), array($transaction_id));
+        self::begin($order, $transaction_id);
         if ('rgy_wipay' !== $order->get_payment_method()) {
             /* translators: 1: transaction id, 2: payment method */
             $note = sprintf(__('WiPay took a payment for this order, but the customer had changed the payment method to %2$s. Transaction ID: %1$s. Check the WiPay dashboard, then complete the order or refund the payment.', 'revamped-wipay-woocommerce'), $transaction_id, $order->get_payment_method_title());
@@ -228,15 +251,14 @@ final class RGY_WiPay_Return {
             $note = sprintf(__('WiPay took a payment for this order when it was already %2$s. Transaction ID: %1$s. Check that the customer has not paid twice.', 'revamped-wipay-woocommerce'), $transaction_id, wc_get_order_status_name($order->get_status()));
             $order->set_transaction_id($transaction_id);
         }
-        self::record_for_review($order, $transaction_id, $note);
+        self::record_for_review($order, $note);
     }
 
     /**
      * Unpaid and cancelled orders go on hold so the shop sees them. The
      * payment and the status are saved together.
      */
-    private static function record_for_review($order, $transaction_id, $note) {
-        self::remember_payment($order, $transaction_id);
+    private static function record_for_review($order, $note) {
         if ($order->has_status(array('pending', 'failed', 'cancelled'))) {
             $order->set_status('on-hold', $note);
             $order->save();
@@ -244,6 +266,7 @@ final class RGY_WiPay_Return {
             $order->save();
             $order->add_order_note($note);
         }
+        self::finish($order);
     }
 
     /**
@@ -397,9 +420,7 @@ final class RGY_WiPay_Return {
                 return self::stop(__('Payment verification failed. Please contact the store.', 'revamped-wipay-woocommerce'));
             }
 
-            // Saved together with the new status, so an interrupted request
-            // leaves nothing half done and the link can be opened again.
-            self::remember_payment($order, $transaction_id);
+            self::begin($order, $transaction_id);
             $order->update_meta_data(RGY_WiPay_Gateway::META_PAID_TRANSACTION_ID, $transaction_id);
             $order->update_meta_data(RGY_WiPay_Gateway::META_TRANSACTION_ID, $transaction_id);
             $order->update_meta_data(RGY_WiPay_Gateway::META_CHARGED_TOTAL, self::param('total'));
@@ -429,6 +450,7 @@ final class RGY_WiPay_Return {
                 $note .= ' ' . __('This was a test payment. No money was collected.', 'revamped-wipay-woocommerce');
             }
             $order->add_order_note($note);
+            self::finish($order);
             return $order->get_checkout_order_received_url();
         } finally {
             self::unlock($lock);
@@ -437,7 +459,7 @@ final class RGY_WiPay_Return {
 
     private static function hold($order, $transaction_id, $reason) {
         $order->set_transaction_id($transaction_id);
-        self::record_for_review($order, $transaction_id, sprintf(
+        self::record_for_review($order, sprintf(
             /* translators: 1: transaction id, 2: reason */
             __('WiPay took a payment for this order. Transaction ID: %1$s. %2$s Check the WiPay dashboard, then complete or refund the order.', 'revamped-wipay-woocommerce'),
             $transaction_id,
@@ -619,6 +641,10 @@ final class RGY_WiPay_Return {
             (array) wc_get_orders($query + array('transaction_id' => $transaction_id)),
             (array) wc_get_orders($query + array(
                 'meta_key'   => RGY_WiPay_Gateway::META_PAID_TRANSACTION_ID, // phpcs:ignore WordPress.DB.SlowDBQuery
+                'meta_value' => $transaction_id, // phpcs:ignore WordPress.DB.SlowDBQuery
+            )),
+            (array) wc_get_orders($query + array(
+                'meta_key'   => RGY_WiPay_Gateway::META_KNOWN_PAYMENT, // phpcs:ignore WordPress.DB.SlowDBQuery
                 'meta_value' => $transaction_id, // phpcs:ignore WordPress.DB.SlowDBQuery
             ))
         );

@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: \n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-03T15:55:23+00:00\n"
+"POT-Creation-Date: 2026-12-03T15:58:32+00:00\n"
 "Project-Id-Version: Revamped WiPay Gateway for WooCommerce 1.4.0\n"
 "Report-Msgid-Bugs-To: https://github.com/Revamped-GY/Woocomerce-Wipay-Plugin-Revamped/issues\n"
 "X-Domain: revamped-wipay-woocommerce\n"
@@ -41,8 +41,8 @@ msgstr ""
 
 #: includes/class-rgy-wipay-admin.php:48
 #: includes/class-rgy-wipay-admin.php:49
-#: includes/class-rgy-wipay-gateway.php:45
-#: includes/class-rgy-wipay-gateway.php:90
+#: includes/class-rgy-wipay-gateway.php:46
+#: includes/class-rgy-wipay-gateway.php:91
 #: includes/views/settings-page.php:30
 msgid "WiPay"
 msgstr ""
@@ -288,7 +288,7 @@ msgid "Switch to Live after a successful test order."
 msgstr ""
 
 #: includes/class-rgy-wipay-admin.php:395
-#: includes/class-rgy-wipay-gateway.php:109
+#: includes/class-rgy-wipay-gateway.php:110
 #: includes/views/settings-page.php:164
 msgid "WiPay address"
 msgstr ""
@@ -323,288 +323,288 @@ msgstr ""
 msgid "You do not have permission to open this page."
 msgstr ""
 
-#: includes/class-rgy-wipay-gateway.php:46
+#: includes/class-rgy-wipay-gateway.php:47
 msgid "Customers pay by card on WiPay's hosted page, then return to the store."
 msgstr ""
 
-#: includes/class-rgy-wipay-gateway.php:74
+#: includes/class-rgy-wipay-gateway.php:75
 #: includes/views/settings-page.php:112
 msgid "WiPay will charge you in USD. The final USD amount is calculated when you place the order."
 msgstr ""
 
-#: includes/class-rgy-wipay-gateway.php:103
+#: includes/class-rgy-wipay-gateway.php:104
 #: includes/views/settings-page.php:56
 msgid "Offer WiPay at checkout"
 msgstr ""
 
-#: includes/class-rgy-wipay-gateway.php:104
+#: includes/class-rgy-wipay-gateway.php:105
 #: includes/views/settings-page.php:103
 msgid "Name at checkout"
 msgstr ""
 
-#: includes/class-rgy-wipay-gateway.php:105
+#: includes/class-rgy-wipay-gateway.php:106
 #: includes/views/settings-page.php:104
 msgid "Text under the name"
 msgstr ""
 
-#: includes/class-rgy-wipay-gateway.php:106
+#: includes/class-rgy-wipay-gateway.php:107
 #: includes/views/settings-page.php:69
 msgid "Mode"
 msgstr ""
 
-#: includes/class-rgy-wipay-gateway.php:107
+#: includes/class-rgy-wipay-gateway.php:108
 #: includes/views/settings-page.php:85
 msgid "Who sees WiPay in Test mode"
 msgstr ""
 
-#: includes/class-rgy-wipay-gateway.php:108
+#: includes/class-rgy-wipay-gateway.php:109
 msgid "WiPay account country"
 msgstr ""
 
-#: includes/class-rgy-wipay-gateway.php:110
+#: includes/class-rgy-wipay-gateway.php:111
 #: includes/views/settings-page.php:77
 msgid "Live account number"
 msgstr ""
 
-#: includes/class-rgy-wipay-gateway.php:111
+#: includes/class-rgy-wipay-gateway.php:112
 #: includes/views/settings-page.php:78
 msgid "Live API key"
 msgstr ""
 
-#: includes/class-rgy-wipay-gateway.php:112
+#: includes/class-rgy-wipay-gateway.php:113
 #: includes/views/settings-page.php:83
 msgid "Test account number"
 msgstr ""
 
-#: includes/class-rgy-wipay-gateway.php:113
+#: includes/class-rgy-wipay-gateway.php:114
 #: includes/views/settings-page.php:84
 msgid "Test API key"
 msgstr ""
 
-#: includes/class-rgy-wipay-gateway.php:114
+#: includes/class-rgy-wipay-gateway.php:115
 #: includes/views/settings-page.php:145
 msgid "WiPay fee"
 msgstr ""
 
-#: includes/class-rgy-wipay-gateway.php:115
+#: includes/class-rgy-wipay-gateway.php:116
 #: includes/views/settings-page.php:122
 msgid "Charge customers in"
 msgstr ""
 
-#: includes/class-rgy-wipay-gateway.php:116
+#: includes/class-rgy-wipay-gateway.php:117
 msgid "Update the exchange rate every (minutes)"
 msgstr ""
 
-#: includes/class-rgy-wipay-gateway.php:117
+#: includes/class-rgy-wipay-gateway.php:118
 #: includes/views/settings-page.php:161
 msgid "Address check (AVS)"
 msgstr ""
 
-#: includes/class-rgy-wipay-gateway.php:118
+#: includes/class-rgy-wipay-gateway.php:119
 #: includes/views/settings-page.php:163
 msgid "Origin name"
 msgstr ""
 
-#: includes/class-rgy-wipay-gateway.php:119
+#: includes/class-rgy-wipay-gateway.php:120
 #: includes/views/settings-page.php:105
 msgid "Card type"
 msgstr ""
 
-#: includes/class-rgy-wipay-gateway.php:120
+#: includes/class-rgy-wipay-gateway.php:121
 #: includes/views/settings-page.php:157
 msgid "Keep a log"
 msgstr ""
 
-#: includes/class-rgy-wipay-gateway.php:395
+#: includes/class-rgy-wipay-gateway.php:396
 msgid "WiPay could not be reached."
 msgstr ""
 
-#: includes/class-rgy-wipay-gateway.php:409
+#: includes/class-rgy-wipay-gateway.php:410
 msgid "WiPay did not return a payment page."
 msgstr ""
 
-#: includes/class-rgy-wipay-gateway.php:426
+#: includes/class-rgy-wipay-gateway.php:427
 msgid "Enter your live account number first."
 msgstr ""
 
-#: includes/class-rgy-wipay-gateway.php:459
+#: includes/class-rgy-wipay-gateway.php:460
 msgid "Payment error. Order not found."
 msgstr ""
 
-#: includes/class-rgy-wipay-gateway.php:468
+#: includes/class-rgy-wipay-gateway.php:469
 msgid "Card payment is not available for this order. Please choose another payment method or contact the store."
 msgstr ""
 
-#: includes/class-rgy-wipay-gateway.php:474
+#: includes/class-rgy-wipay-gateway.php:475
 msgid "The USD total could not be calculated. Please try again in a few minutes or choose another payment method."
 msgstr ""
 
-#: includes/class-rgy-wipay-gateway.php:518
+#: includes/class-rgy-wipay-gateway.php:519
 msgid "Card payment is not available right now. Please try again or choose another payment method."
 msgstr ""
 
-#: includes/class-rgy-wipay-gateway.php:525
+#: includes/class-rgy-wipay-gateway.php:526
 msgid "This order is being updated. Please wait a moment and try again."
 msgstr ""
 
-#: includes/class-rgy-wipay-gateway.php:576
+#: includes/class-rgy-wipay-gateway.php:577
 msgid "Awaiting WiPay payment."
 msgstr ""
 
-#: includes/class-rgy-wipay-gateway.php:591
+#: includes/class-rgy-wipay-gateway.php:592
 msgid "WiPay has no automatic refunds. Refund the payment in your WiPay dashboard, then use \"Refund manually\" in WooCommerce."
 msgstr ""
 
-#: includes/class-rgy-wipay-return.php:59
+#: includes/class-rgy-wipay-return.php:58
 msgid "Payment verification failed. Please try again or contact the store."
 msgstr ""
 
-#: includes/class-rgy-wipay-return.php:64
+#: includes/class-rgy-wipay-return.php:63
 msgid "Too many payment verification attempts. Please try again later."
 msgstr ""
 
-#: includes/class-rgy-wipay-return.php:95
-msgid "Your payment is being confirmed. This page reloads by itself in a few seconds."
+#: includes/class-rgy-wipay-return.php:97
+msgid "Your payment is being confirmed. Please keep this page open. It reloads by itself."
 msgstr ""
 
-#: includes/class-rgy-wipay-return.php:95
+#: includes/class-rgy-wipay-return.php:97
 msgid "Reload now"
 msgstr ""
 
-#: includes/class-rgy-wipay-return.php:96
+#: includes/class-rgy-wipay-return.php:98
 msgid "Confirming your payment"
 msgstr ""
 
 #. translators: %s: transaction id
-#: includes/class-rgy-wipay-return.php:108
+#: includes/class-rgy-wipay-return.php:110
 #, php-format
 msgid "WiPay took a payment for this order, but the order was busy and could not be updated. Transaction ID: %s. Check the WiPay dashboard, then complete or refund the order."
 msgstr ""
 
-#: includes/class-rgy-wipay-return.php:154
+#: includes/class-rgy-wipay-return.php:156
 msgid "Your card payment was not completed. Please try again or choose another payment method."
 msgstr ""
 
-#: includes/class-rgy-wipay-return.php:174
+#: includes/class-rgy-wipay-return.php:176
 msgid "WiPay took your card payment. The store will check it before your order goes ahead. Please do not pay again."
 msgstr ""
 
 #. translators: 1: transaction id, 2: payment method
-#: includes/class-rgy-wipay-return.php:222
+#: includes/class-rgy-wipay-return.php:245
 #, php-format
 msgid "WiPay took a payment for this order, but the customer had changed the payment method to %2$s. Transaction ID: %1$s. Check the WiPay dashboard, then complete the order or refund the payment."
 msgstr ""
 
 #. translators: 1: transaction id, 2: transaction ids already recorded
-#: includes/class-rgy-wipay-return.php:225
+#: includes/class-rgy-wipay-return.php:248
 #, php-format
 msgid "WiPay took another payment for this order. Transaction ID: %1$s. Already recorded: %2$s. Check the WiPay dashboard and refund any payment that is not needed."
 msgstr ""
 
 #. translators: 1: transaction id, 2: order status
-#: includes/class-rgy-wipay-return.php:228
+#: includes/class-rgy-wipay-return.php:251
 #, php-format
 msgid "WiPay took a payment for this order when it was already %2$s. Transaction ID: %1$s. Check that the customer has not paid twice."
 msgstr ""
 
 #. translators: %s: transaction id
-#: includes/class-rgy-wipay-return.php:257
+#: includes/class-rgy-wipay-return.php:280
 #, php-format
 msgid "Transaction ID: %s."
 msgstr ""
 
-#: includes/class-rgy-wipay-return.php:264
+#: includes/class-rgy-wipay-return.php:287
 msgid "Payment verification failed. Please contact the store before paying again."
 msgstr ""
 
 #. translators: %s: message returned by WiPay
-#: includes/class-rgy-wipay-return.php:273
+#: includes/class-rgy-wipay-return.php:296
 #, php-format
 msgid "WiPay payment failed: %s"
 msgstr ""
 
-#: includes/class-rgy-wipay-return.php:276
+#: includes/class-rgy-wipay-return.php:299
 msgid "WiPay payment failed."
 msgstr ""
 
-#: includes/class-rgy-wipay-return.php:319
+#: includes/class-rgy-wipay-return.php:342
 msgid "WiPay returned success without a transaction ID. The order was not marked paid."
 msgstr ""
 
-#: includes/class-rgy-wipay-return.php:322
+#: includes/class-rgy-wipay-return.php:345
 msgid "WiPay returned a transaction that was not opened for this order. The order was not marked paid."
 msgstr ""
 
 #. translators: 1: returned order id, 2: expected order id
-#: includes/class-rgy-wipay-return.php:329
+#: includes/class-rgy-wipay-return.php:352
 #, php-format
 msgid "WiPay returned order ID %1$s but %2$s was sent. The order was not marked paid."
 msgstr ""
 
 #. translators: 1: returned currency, 2: expected currency
-#: includes/class-rgy-wipay-return.php:335
+#: includes/class-rgy-wipay-return.php:358
 #, php-format
 msgid "WiPay returned currency %1$s but %2$s was sent. The order was not marked paid."
 msgstr ""
 
 #. translators: 1: returned total, 2: expected total
-#: includes/class-rgy-wipay-return.php:341
+#: includes/class-rgy-wipay-return.php:364
 #, php-format
 msgid "WiPay returned a total of %1$s, which is less than the %2$s sent. The order was not marked paid."
 msgstr ""
 
-#: includes/class-rgy-wipay-return.php:348
+#: includes/class-rgy-wipay-return.php:371
 msgid "WiPay returned a test payment, but the store is in Live mode. The order was not marked paid."
 msgstr ""
 
-#: includes/class-rgy-wipay-return.php:351
+#: includes/class-rgy-wipay-return.php:374
 msgid "WiPay returned success but no live API key is saved, so the payment could not be checked. The order was not marked paid."
 msgstr ""
 
-#: includes/class-rgy-wipay-return.php:354
+#: includes/class-rgy-wipay-return.php:377
 msgid "The WiPay hash did not match. Check that the API key in the WiPay settings is the one shown in your WiPay account. The order was not marked paid."
 msgstr ""
 
 #. translators: 1: transaction id, 2: order numbers
-#: includes/class-rgy-wipay-return.php:392
+#: includes/class-rgy-wipay-return.php:415
 #, php-format
 msgid "WiPay transaction %1$s was already used to pay order(s) %2$s. This order was not marked paid. Check the WiPay dashboard."
 msgstr ""
 
-#: includes/class-rgy-wipay-return.php:397
+#: includes/class-rgy-wipay-return.php:420
 msgid "Payment verification failed. Please contact the store."
 msgstr ""
 
-#: includes/class-rgy-wipay-return.php:419
+#: includes/class-rgy-wipay-return.php:440
 msgid "WooCommerce could not mark the order paid."
 msgstr ""
 
 #. translators: 1: transaction id, 2: message
-#: includes/class-rgy-wipay-return.php:424
+#: includes/class-rgy-wipay-return.php:445
 #, php-format
 msgid "WiPay payment completed. Transaction ID: %1$s. Message: %2$s"
 msgstr ""
 
-#: includes/class-rgy-wipay-return.php:426
+#: includes/class-rgy-wipay-return.php:447
 msgid "Refund the difference if the customer paid too much."
 msgstr ""
 
-#: includes/class-rgy-wipay-return.php:429
+#: includes/class-rgy-wipay-return.php:450
 msgid "This was a test payment. No money was collected."
 msgstr ""
 
 #. translators: 1: transaction id, 2: reason
-#: includes/class-rgy-wipay-return.php:442
+#: includes/class-rgy-wipay-return.php:464
 #, php-format
 msgid "WiPay took a payment for this order. Transaction ID: %1$s. %2$s Check the WiPay dashboard, then complete or refund the order."
 msgstr ""
 
-#: includes/class-rgy-wipay-return.php:450
+#: includes/class-rgy-wipay-return.php:472
 msgid "The customer came back after the payment link had expired."
 msgstr ""
 
 #. translators: 1: total when the payment page was opened, 2: total now
-#: includes/class-rgy-wipay-return.php:462
+#: includes/class-rgy-wipay-return.php:484
 #, php-format
 msgid "The order total was %1$s when the payment page was opened and is %2$s now."
 msgstr ""
