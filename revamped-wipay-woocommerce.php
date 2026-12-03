@@ -3,7 +3,7 @@
  * Plugin Name: Revamped WiPay Gateway for WooCommerce
  * Plugin URI: https://revamped.gy/wipay-woocommerce-plugin/
  * Description: Take credit and debit card payments in WooCommerce with WiPay. Customers pay on WiPay's hosted page and the order is checked and updated when they return.
- * Version: 1.4.0
+ * Version: 1.4.1
  * Author: Revamped GY
  * Author URI: https://revamped.gy
  * License: GPLv2 or later
@@ -26,7 +26,7 @@ if (!defined('ABSPATH')) {
 }
 
 if (!defined('RGY_WIPAY_WC_VERSION')) {
-    define('RGY_WIPAY_WC_VERSION', '1.4.0');
+    define('RGY_WIPAY_WC_VERSION', '1.4.1');
 }
 if (!defined('RGY_WIPAY_WC_FILE')) {
     define('RGY_WIPAY_WC_FILE', __FILE__);
@@ -96,14 +96,15 @@ final class RGY_WiPay_WooCommerce_Plugin {
         require_once RGY_WIPAY_WC_PATH . 'includes/class-rgy-wipay-gateway.php';
         require_once RGY_WIPAY_WC_PATH . 'includes/class-rgy-wipay-return.php';
         require_once RGY_WIPAY_WC_PATH . 'includes/class-rgy-wipay-blocks.php';
+        require_once RGY_WIPAY_WC_PATH . 'includes/class-rgy-wipay-order-view.php';
 
         RGY_WiPay_Blocks::instance();
+        RGY_WiPay_Order_View::instance();
 
         add_filter('woocommerce_payment_gateways', array($this, 'register_gateway'));
         add_action('woocommerce_api_rgy_wipay_return', array('RGY_WiPay_Return', 'handle'));
         add_filter('woocommerce_rest_prepare_payment_gateway', array($this, 'hide_api_keys'), 10, 2);
         add_filter('woocommerce_gateway_rgy_wipay_settings_values', array($this, 'keep_api_keys'));
-        add_filter('woocommerce_thankyou_order_received_text', array('RGY_WiPay_Return', 'received_text'), 20);
         add_filter('woocommerce_get_order_item_totals', array($this, 'show_transaction_id'), 10, 2);
     }
 
@@ -234,6 +235,8 @@ function rgy_wipay_do_cleanup_pending_orders() {
             && $order->has_status('pending')
             && 'admin' !== $order->get_created_via()
             && '' === (string) $order->get_meta('_rgy_wipay_paid_transaction_id')
+            // WiPay may have taken a payment that is not recorded yet.
+            && !RGY_WiPay_Order_View::needs_check($order)
             // The customer may have opened a new payment page for an older order.
             && (time() - absint($order->get_meta('_rgy_wipay_return_ts'))) >= $max_age;
         if ($stale) {

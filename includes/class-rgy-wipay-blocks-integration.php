@@ -83,6 +83,7 @@ class RGY_WiPay_Blocks_Integration extends AbstractPaymentMethodType {
             'title'       => (string) $this->settings['title'],
             'description' => RGY_WiPay_Gateway::checkout_description($this->settings),
             'logo_url'    => $logo,
+            'notes'       => array_values(RGY_WiPay_Gateway::checkout_notes($this->settings)),
             // Match gateway supports so Blocks can assess compatibility correctly.
             'supports'    => array('products'),
         );

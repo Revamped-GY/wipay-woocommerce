@@ -1,0 +1,152 @@
+/*
+ * WiPay at checkout and on order pages. Colours, fonts and sizes come from
+ * the theme: text uses currentColor and spacing uses em.
+ */
+
+/* Logo next to the method's name. */
+.rgy-wipay-logo {
+	display: inline-block;
+	block-size: 2em;
+	max-block-size: 32px;
+	inline-size: auto;
+	vertical-align: middle;
+	margin-inline-start: 0.5em;
+}
+
+/* Block checkout label: name on the left, logo on the right. */
+.rgy-wipay-label {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.25em 0.75em;
+	inline-size: 100%;
+}
+
+.rgy-wipay-label .rgy-wipay-logo {
+	margin-inline-start: 0;
+}
+
+/* Classic checkout: name and logo on one line after the radio button, as
+ * in the block. The name wraps before the logo moves. */
+.wc_payment_method.payment_method_rgy_wipay > label {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25em 0.75em;
+	inline-size: calc(100% - 2.5em);
+	vertical-align: middle;
+}
+
+.wc_payment_method.payment_method_rgy_wipay > label .rgy-wipay-logo {
+	flex: none;
+	/* Pushes the logo to the end. A radio button a theme draws with
+	 * label::before stays next to the name. */
+	margin-inline-start: auto;
+}
+
+.rgy-wipay-pay > p {
+	margin-block: 0 0.75em;
+}
+
+/* Themes often remove the last paragraph's margin in the payment box, so
+ * the space above the lines belongs to the lines. */
+.rgy-wipay-pay > p:last-of-type {
+	margin-block-end: 0;
+}
+
+.rgy-wipay-pay > p + .rgy-wipay-pay__notes {
+	margin-block-start: 0.75em;
+}
+
+.rgy-wipay-pay__notes {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.375em 1.5em;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	font-size: 0.9375em;
+}
+
+.rgy-wipay-pay__notes li {
+	display: inline-flex;
+	align-items: flex-start;
+	gap: 0.5em;
+	margin: 0;
+	line-height: 1.4;
+}
+
+.rgy-wipay-pay__icon {
+	flex: none;
+	inline-size: 1.25em;
+	block-size: 1.25em;
+	margin-block-start: 0.075em;
+}
+
+/* Status box on the order received and account pages. */
+.rgy-wipay-status {
+	--rgy-wipay-tone: #1a7f37;
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	align-items: start;
+	gap: 0.75em 0.875em;
+	margin-block: 0 1.5em;
+	padding: 1em 1.25em;
+	border: 1px solid color-mix(in oklab, currentColor 18%, transparent);
+	border-inline-start: 4px solid var(--rgy-wipay-tone);
+	border-radius: 6px;
+	background: color-mix(in oklab, currentColor 3%, transparent);
+}
+
+.rgy-wipay-status--review {
+	--rgy-wipay-tone: #b25e00;
+}
+
+.rgy-wipay-status--unpaid {
+	--rgy-wipay-tone: #2c5fd4;
+}
+
+.rgy-wipay-status__icon {
+	flex: none;
+	inline-size: 1.5em;
+	block-size: 1.5em;
+	margin-block-start: 0.1em;
+	color: var(--rgy-wipay-tone);
+}
+
+.rgy-wipay-status__body {
+	min-inline-size: 0;
+}
+
+.rgy-wipay-status__title {
+	margin: 0 0 0.25em;
+	font-weight: 600;
+}
+
+.rgy-wipay-status__text {
+	margin: 0;
+}
+
+.rgy-wipay-status__action {
+	align-self: center;
+	white-space: nowrap;
+}
+
+/* On narrow screens the button goes under the text. */
+@media (max-width: 600px) {
+	.rgy-wipay-status {
+		grid-template-columns: auto minmax(0, 1fr);
+	}
+
+	.rgy-wipay-status__action {
+		grid-column: 2;
+		justify-self: start;
+	}
+}
+
+/* WooCommerce's Pay buttons for a failed order, while the box asks the
+   customer not to pay again. */
+.rgy-wipay-status--review ~ .woocommerce-thankyou-order-failed-actions,
+.wc-block-order-confirmation-status:has(.rgy-wipay-status--review) .wc-block-order-confirmation-status__actions {
+	display: none;
+}

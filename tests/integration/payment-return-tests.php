@@ -324,9 +324,16 @@ $page  = rgy_return($order, "T{$run}12B");
 rgy_check('' === $page && !rgy_fresh($order)->is_paid() && false === strpos(rgy_notes($order), "T{$run}12B"), 'A busy order shows a page that tries again.');
 $page = rgy_return($order, "T{$run}12B", array('rgy_try' => 4));
 rgy_check(false !== strpos($page, 'rgy_wipay_notice=review') && false !== strpos(rgy_notes($order), "T{$run}12B"), 'After the last try the payment is noted.');
+rgy_check(array("T{$run}12B") === RGY_WiPay_Order_View::unconfirmed(rgy_fresh($order)) && 'review' === RGY_WiPay_Order_View::state(rgy_fresh($order)), 'Every later view of the busy order says the payment is being checked.');
+rgy_return($order, "T{$run}12B", array('rgy_try' => 4));
+rgy_check(1 === substr_count(rgy_notes($order), "T{$run}12B"), 'Opening the last try again adds no second note.');
+rgy_check(!isset(wc_get_account_orders_actions(rgy_fresh($order))['pay']), 'WooCommerce does not offer to pay the busy order again.');
+$page = rgy_return($order, "T{$run}12C", array('status' => 'failed', 'rgy_try' => 4));
+rgy_check(false === strpos($page, 'rgy_wipay_notice=review'), 'A declined payment on a busy order is not shown as taken.');
 RGY_WiPay_Return::unlock($lock);
 rgy_return($order, "T{$run}12B");
 rgy_check(rgy_fresh($order)->is_paid(), 'The same link completes the order once it is free.');
+rgy_check(array() === RGY_WiPay_Order_View::unconfirmed(rgy_fresh($order)) && 'paid' === RGY_WiPay_Order_View::state(rgy_fresh($order)), 'Once recorded, the payment no longer waits for a check.');
 
 // Too many tries.
 $order = rgy_order("T{$run}13");
@@ -362,7 +369,14 @@ $old->save();
 $retry = rgy_order("T{$run}15");
 $retry->set_date_created(time() - 6 * HOUR_IN_SECONDS);
 $retry->save();
+$held = rgy_order("T{$run}15B");
+$held->set_date_created(time() - 6 * HOUR_IN_SECONDS);
+$held->update_meta_data(RGY_WiPay_Gateway::META_RETURN_TS, time() - 6 * HOUR_IN_SECONDS);
+$held->add_meta_data(RGY_WiPay_Gateway::META_UNCONFIRMED, "T{$run}15B");
+$held->save();
 rgy_wipay_do_cleanup_pending_orders();
+rgy_check('pending' === rgy_fresh($held)->get_status(), 'An old order with a payment waiting for a check is kept.');
+rgy_check(false === apply_filters('woocommerce_cancel_unpaid_order', true, rgy_fresh($held)), 'WooCommerce does not cancel it for being unpaid.');
 rgy_check('cancelled' === rgy_fresh($old)->get_status(), 'An abandoned order is cancelled.');
 rgy_check('pending' === rgy_fresh($retry)->get_status(), 'An old order with a new payment page is kept.');
 

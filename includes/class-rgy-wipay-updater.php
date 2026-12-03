@@ -206,7 +206,8 @@ final class RGY_WiPay_Updater {
         $last_updated = '';
         if (!empty($release['published_at'])) {
             $ts = strtotime((string) $release['published_at']);
-            $last_updated = $ts ? gmdate('Y-m-d', $ts) : '';
+            // WordPress shows "x hours ago" from this, so it needs the time too.
+            $last_updated = $ts ? gmdate('Y-m-d H:i:s', $ts) . ' GMT' : '';
         }
 
         return array(
@@ -311,6 +312,21 @@ final class RGY_WiPay_Updater {
         return '';
     }
 
+    /**
+     * "Tested up to" names a major version such as 7.1, which covers its
+     * point releases. WordPress compares the full version, so 7.1.5 would be
+     * called untested. WordPress.org reports the point release for the same
+     * reason.
+     */
+    private function tested_up_to() {
+        $tested  = $this->readme_field('Tested up to');
+        $current = (string) get_bloginfo('version');
+        if ('' !== $tested && 0 === strpos($current, $tested . '.')) {
+            return $current;
+        }
+        return $tested;
+    }
+
     private function update_item(array $remote) {
         return (object) array(
             'id'           => $this->plugin_basename(),
@@ -319,7 +335,7 @@ final class RGY_WiPay_Updater {
             'new_version'  => $remote['version'],
             'url'          => $remote['homepage'] ? $remote['homepage'] : 'https://revamped.gy/wipay-woocommerce-plugin/',
             'package'      => $remote['download_url'],
-            'tested'       => $this->readme_field('Tested up to'),
+            'tested'       => $this->tested_up_to(),
             'requires'     => $this->readme_field('Requires at least'),
             'requires_php' => $this->readme_field('Requires PHP'),
             'icons'        => array('default' => RGY_WIPAY_WC_URL . 'assets/images/wipay-mark.webp'),
@@ -377,7 +393,7 @@ final class RGY_WiPay_Updater {
             'homepage'      => 'https://revamped.gy/wipay-woocommerce-plugin/',
             'download_link' => $remote['download_url'],
             'requires'      => $this->readme_field('Requires at least'),
-            'tested'        => $this->readme_field('Tested up to'),
+            'tested'        => $this->tested_up_to(),
             'requires_php'  => $this->readme_field('Requires PHP'),
             'last_updated'  => $remote['last_updated'],
             'sections'      => array(

@@ -4,7 +4,7 @@ Tags: wipay, woocommerce, payment gateway, credit card, caribbean
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.4.0
+Stable tag: 1.4.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -88,6 +88,12 @@ Switch on "Keep a log" under Advanced, then open WooCommerce > Status > Logs and
 3. WiPay at the Checkout block
 
 == Changelog ==
+
+= 1.4.1 =
+* Checkout shows a larger WiPay logo, that customers pay on WiPay's secure page and which cards are accepted, on both checkouts
+* The order received page and the account's order page show the payment status: confirmed, being checked, or not paid with a Pay now button. A payment WiPay took that the store has not recorded yet always shows as being checked, and the customer is not offered Pay or Cancel for that order
+* A WiPay payment panel on the order screen shows the status, mode, transaction ID, amount sent to WiPay, exchange rate and any second payment
+* The update details window no longer calls the plugin untested on a WordPress point release, and shows the real release time
 
 = 1.4.0 =
 * New settings page with clear sections, instant saving, a connection check, a checkout preview and a phone layout
@@ -201,6 +207,9 @@ Switch on "Keep a log" under Advanced, then open WooCommerce > Status > Logs and
 * Added WooCommerce Blocks Checkout compatibility
 
 == Upgrade Notice ==
+
+= 1.4.1 =
+Clearer checkout, payment status for customers and a WiPay payment panel on the order screen.
 
 = 1.4.0 =
 New settings page and security improvements. In Test mode, only store staff now see WiPay at checkout.

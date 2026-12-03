@@ -34,10 +34,11 @@ php tests/run-settings-tests.php
 php tests/run-updater-tests.php
 ```
 
-The payment checks need a disposable WordPress site with WooCommerce, WP-CLI and `WP_ENVIRONMENT_TYPE` set to `local`. They change settings and create orders.
+The payment and order page checks need a disposable WordPress site with WooCommerce, WP-CLI and `WP_ENVIRONMENT_TYPE` set to `local`. They change settings and create orders.
 
 ```
 wp eval-file tests/integration/payment-return-tests.php
+wp eval-file tests/integration/order-view-tests.php
 ```
 
 After a change to payments, also place one order in Test mode with the block checkout and one with the classic checkout.

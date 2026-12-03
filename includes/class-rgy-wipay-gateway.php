@@ -25,6 +25,9 @@ class RGY_WiPay_Gateway extends WC_Payment_Gateway {
     // One row for every WiPay payment recorded on the order. Each counts once.
     const META_KNOWN_PAYMENT = '_rgy_wipay_known_payment';
     const META_IN_PROGRESS = '_rgy_wipay_in_progress';
+    // A genuine WiPay payment that arrived while the order was busy and could
+    // not be recorded. Staff must check it.
+    const META_UNCONFIRMED = '_rgy_wipay_unconfirmed';
     const META_RETURN_TS = '_rgy_wipay_return_ts';
     const META_RETURN_TOKEN = '_rgy_wipay_return_token';
 
@@ -45,7 +48,9 @@ class RGY_WiPay_Gateway extends WC_Payment_Gateway {
         $this->id                 = 'rgy_wipay';
         $this->method_title       = __('WiPay', 'revamped-wipay-woocommerce');
         $this->method_description = __('Customers pay by card on WiPay\'s hosted page, then return to the store.', 'revamped-wipay-woocommerce');
-        $this->has_fields         = false;
+        // The payment box always shows, so customers see the cards and where
+        // they will pay even when the description is empty.
+        $this->has_fields         = true;
         // Shown in WooCommerce's list of payment providers. Classic checkout
         // uses get_icon(), which controls the size.
         $this->icon = RGY_WIPAY_LOGO_URL;
@@ -78,7 +83,23 @@ class RGY_WiPay_Gateway extends WC_Payment_Gateway {
     }
 
     /**
-     * Small, consistent icon for Classic Checkout.
+     * The two short lines under the description, for both checkouts.
+     *
+     * @return string[]
+     */
+    public static function checkout_notes(array $settings) {
+        $cards = array(
+            'visa'       => __('Visa accepted', 'revamped-wipay-woocommerce'),
+            'mastercard' => __('Mastercard accepted', 'revamped-wipay-woocommerce'),
+        );
+        return array(
+            'lock' => __('Pay on WiPay\'s secure page', 'revamped-wipay-woocommerce'),
+            'card' => isset($cards[$settings['card_type']]) ? $cards[$settings['card_type']] : __('Visa and Mastercard accepted', 'revamped-wipay-woocommerce'),
+        );
+    }
+
+    /**
+     * The WiPay logo next to the method's name in Classic Checkout.
      *
      * @return string
      */
@@ -88,10 +109,31 @@ class RGY_WiPay_Gateway extends WC_Payment_Gateway {
             return '';
         }
 
-        $html  = '<img src="' . esc_url($logo) . '" alt="' . esc_attr__('WiPay', 'revamped-wipay-woocommerce') . '"';
-        $html .= ' style="height:24px;width:auto;max-height:24px;vertical-align:middle;" />';
+        $html = '<img class="rgy-wipay-logo" src="' . esc_url($logo) . '" alt="" width="32" height="35" />';
 
         return apply_filters('woocommerce_gateway_icon', $html, $this->id);
+    }
+
+    /**
+     * Classic Checkout's payment box: the description, then where the
+     * customer pays and which cards WiPay takes.
+     */
+    public function payment_fields() {
+        $settings = RGY_WiPay_Settings::all();
+        echo '<div class="rgy-wipay-pay">';
+        // get_description() runs the filter that translation plugins use, and
+        // WooCommerce runs KSES inside it. As in WooCommerce's own
+        // payment_fields(), it is not run again, so HTML that extensions add
+        // through the filter is kept.
+        $description = (string) $this->get_description();
+        if ('' !== $description) {
+            echo wpautop(wptexturize($description)); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+        }
+        echo '<ul class="rgy-wipay-pay__notes">';
+        foreach (self::checkout_notes($settings) as $icon => $text) {
+            echo '<li>' . RGY_WiPay_Order_View::icon($icon, 'rgy-wipay-pay__icon') . esc_html($text) . '</li>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+        }
+        echo '</ul></div>';
     }
 
     /**
@@ -459,6 +501,9 @@ class RGY_WiPay_Gateway extends WC_Payment_Gateway {
         if (!$order) {
             return $this->payment_error(__('Payment error. Order not found.', 'revamped-wipay-woocommerce'));
         }
+        if (RGY_WiPay_Order_View::needs_check($order)) {
+            return $this->payment_error(RGY_WiPay_Order_View::hold_message());
+        }
 
         $settings = RGY_WiPay_Settings::all();
         $env      = RGY_WiPay_Settings::environment($settings);
@@ -527,7 +572,8 @@ class RGY_WiPay_Gateway extends WC_Payment_Gateway {
         }
         try {
             $order = RGY_WiPay_Return::fresh_order($order_id);
-            if (!$order || !$order->needs_payment() || $this->id !== $order->get_payment_method()) {
+            // A payment that WiPay may already have taken is checked first.
+            if (!$order || !$order->needs_payment() || $this->id !== $order->get_payment_method() || RGY_WiPay_Order_View::needs_check($order)) {
                 return array(
                     'result'   => 'success',
                     'redirect' => $order ? $order->get_checkout_order_received_url() : wc_get_checkout_url(),

@@ -100,11 +100,21 @@ final class RGY_WiPay_Return {
             );
         }
 
+        // Read the order again: the lock was held for a while.
+        $fresh          = self::fresh_order($order->get_id());
+        $order          = $fresh ? $fresh : $order;
         $transaction_id = substr(self::param('transaction_id'), 0, 100);
-        if ('success' === strtolower(self::param('status'))
-            && '' === self::check_success($order, self::find_attempt($order, $transaction_id), $transaction_id)
-            && !self::is_known($order, $transaction_id)
+        if ('success' !== strtolower(self::param('status'))
+            || '' !== self::check_success($order, self::find_attempt($order, $transaction_id), $transaction_id)
         ) {
+            return self::stop(__('Your payment could not be confirmed yet. Please contact the store before you try again.', 'revamped-wipay-woocommerce'));
+        }
+        if (!self::is_known($order, $transaction_id) && !in_array($transaction_id, RGY_WiPay_Order_View::unconfirmed($order), true)) {
+            // Its own row, added without saving the rest of the order, so
+            // nothing the request holding the lock wrote is overwritten. The
+            // order then shows as being checked and cannot be paid again.
+            $order->add_meta_data(RGY_WiPay_Gateway::META_UNCONFIRMED, $transaction_id);
+            $order->save_meta_data();
             $order->add_order_note(sprintf(
                 /* translators: %s: transaction id */
                 __('WiPay took a payment for this order, but the order was busy and could not be updated. Transaction ID: %s. Check the WiPay dashboard, then complete or refund the order.', 'revamped-wipay-woocommerce'),
@@ -158,22 +168,11 @@ final class RGY_WiPay_Return {
 
     /**
      * WooCommerce shows no notices on the order received page, so the address
-     * names one of the fixed messages below.
+     * asks RGY_WiPay_Order_View to show the waiting message.
      */
     private static function received_url($order, $notice = '') {
         $url = $order->get_checkout_order_received_url();
         return '' !== $notice ? add_query_arg(self::NOTICE, $notice, $url) : $url;
-    }
-
-    /**
-     * Filter for the text at the top of the order received page.
-     */
-    public static function received_text($text) {
-        $notice = isset($_GET[self::NOTICE]) && is_string($_GET[self::NOTICE]) ? sanitize_key(wp_unslash($_GET[self::NOTICE])) : ''; // phpcs:ignore WordPress.Security.NonceVerification
-        if ('review' !== $notice) {
-            return $text;
-        }
-        return esc_html__('WiPay took your card payment. The store will check it before your order goes ahead. Please do not pay again.', 'revamped-wipay-woocommerce');
     }
 
     private static function stop($message) {
