@@ -17,6 +17,10 @@ final class RGY_WiPay_Order_View {
 
     private static $instance = null;
 
+    // True once woocommerce_before_thankyou ran, so the customer can see the
+    // order and the status box was drawn.
+    private static $thankyou_ran = false;
+
     public static function instance() {
         if (null === self::$instance) {
             self::$instance = new self();
@@ -29,6 +33,7 @@ final class RGY_WiPay_Order_View {
         // this hook at the top of the page.
         add_action('woocommerce_before_thankyou', array($this, 'received_box'), 5);
         add_action('woocommerce_view_order', array($this, 'account_box'), 5);
+        add_filter('woocommerce_thankyou_order_received_text', array($this, 'received_text'), 20);
         add_action('wp_enqueue_scripts', array($this, 'enqueue_front'));
         add_action('add_meta_boxes', array($this, 'add_panel'), 10, 2);
         add_action('admin_enqueue_scripts', array($this, 'enqueue_admin'));
@@ -69,34 +74,69 @@ final class RGY_WiPay_Order_View {
         if (!$order instanceof WC_Order) {
             return '';
         }
-        $ours = 'rgy_wipay' === $order->get_payment_method();
-        // A payment for an order that was settled another way is checked too.
-        if ($review && array() !== self::payments($order)) {
+        $ours        = 'rgy_wipay' === $order->get_payment_method();
+        $payments    = self::payments($order);
+        $transaction = self::transaction_id($order);
+        // A request that stopped part way leaves this on the order.
+        $unfinished  = '' !== (string) $order->get_meta(RGY_WiPay_Gateway::META_IN_PROGRESS);
+
+        if ($review) {
+            if (!$ours && array() === $payments) {
+                return '';
+            }
+            // An old link to the waiting message, after the store completed
+            // the order and nothing else needs checking.
+            if ($ours && '' !== $transaction && $order->is_paid() && count($payments) <= 1 && !$unfinished) {
+                return 'paid';
+            }
+            // The return could not update the order, or WiPay took a second
+            // payment. Either way the customer must not pay again.
             return 'review';
         }
         if (!$ours) {
             return '';
         }
-        $transaction = self::transaction_id($order);
-        if ($order->has_status('on-hold') && '' !== $transaction) {
+        if ($order->has_status('on-hold') && ('' !== $transaction || array() !== $payments)) {
             return 'review';
         }
         if ($order->is_paid() && '' !== $transaction) {
             return 'paid';
         }
-        // WooCommerce has its own message and Pay button for failed orders.
-        if ($order->has_status('pending') && $order->needs_payment()) {
-            return 'unpaid';
+        if ($order->has_status('pending')) {
+            // WiPay took a payment that is not recorded as paid yet.
+            if ($unfinished || '' !== $transaction || array() !== $payments) {
+                return 'review';
+            }
+            if ($order->needs_payment()) {
+                return 'unpaid';
+            }
         }
+        // WooCommerce has its own message and Pay button for failed orders.
         return '';
     }
 
     /**
-     * What WiPay charged, such as "6.00 USD", or '' when it is not known.
+     * The payment page that the paying transaction was opened with, if known.
      */
-    public static function charged($order) {
-        $total    = (string) $order->get_meta(RGY_WiPay_Gateway::META_CHARGED_TOTAL);
-        $currency = strtoupper((string) $order->get_meta(RGY_WiPay_Gateway::META_SENT_CURRENCY));
+    private static function attempt($order) {
+        $attempts    = $order->get_meta(RGY_WiPay_Gateway::META_ATTEMPTS);
+        $transaction = self::transaction_id($order);
+        return is_array($attempts) && '' !== $transaction && isset($attempts[$transaction]) && is_array($attempts[$transaction])
+            ? $attempts[$transaction]
+            : array();
+    }
+
+    /**
+     * The amount the store asked WiPay for, such as "6.00 USD", or ''.
+     *
+     * This is the total in WiPay's signed hash. The total on the return link
+     * is not signed, so it is never shown.
+     */
+    public static function sent_amount($order) {
+        $attempt  = self::attempt($order);
+        $total    = isset($attempt['total']) ? (string) $attempt['total'] : (string) $order->get_meta(RGY_WiPay_Gateway::META_ORIGINAL_TOTAL);
+        $currency = isset($attempt['currency']) ? (string) $attempt['currency'] : (string) $order->get_meta(RGY_WiPay_Gateway::META_SENT_CURRENCY);
+        $currency = strtoupper($currency);
         if ('' === $total || !is_numeric($total) || !preg_match('/^[A-Z]{3}$/', $currency)) {
             return '';
         }
@@ -110,22 +150,48 @@ final class RGY_WiPay_Order_View {
         return number_format((float) $amount, 2, '.', ',') . "\u{00A0}" . $currency;
     }
 
-    private static function is_test($order) {
-        return 'sandbox' === (string) $order->get_meta(RGY_WiPay_Gateway::META_ENVIRONMENT);
+    /**
+     * sandbox or live, from the payment page that was paid when known.
+     */
+    private static function environment($order) {
+        $attempt = self::attempt($order);
+        return isset($attempt['environment']) ? (string) $attempt['environment'] : (string) $order->get_meta(RGY_WiPay_Gateway::META_ENVIRONMENT);
     }
 
     /* ---------------------------------------------------------------------
      * Customers
      * ------------------------------------------------------------------- */
 
-    public function received_box($order_id) {
-        // Set only by the return handler. It shows the waiting message.
+    /**
+     * Set by the return handler when the customer must wait for a check.
+     */
+    private static function review_requested() {
         $notice = isset($_GET[RGY_WiPay_Return::NOTICE]) && is_string($_GET[RGY_WiPay_Return::NOTICE]) ? sanitize_key(wp_unslash($_GET[RGY_WiPay_Return::NOTICE])) : ''; // phpcs:ignore WordPress.Security.NonceVerification
-        echo self::box(wc_get_order($order_id), 'review' === $notice); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+        return 'review' === $notice;
+    }
+
+    public function received_box($order_id) {
+        self::$thankyou_ran = true;
+        echo self::box(wc_get_order($order_id), self::review_requested()); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+    }
+
+    /**
+     * When WooCommerce will not show the order, for example to a guest who
+     * comes back after its time limit, the box is not drawn. The page text
+     * still tells the customer not to pay again.
+     */
+    public function received_text($text) {
+        if (self::$thankyou_ran || !self::review_requested()) {
+            return $text;
+        }
+        return esc_html__('WiPay took your card payment. The store will check it before your order goes ahead. Please do not pay again.', 'revamped-wipay-woocommerce');
     }
 
     public function account_box($order_id) {
-        echo self::box(wc_get_order($order_id)); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+        // The order tracking page uses the same hook.
+        if (function_exists('is_account_page') && is_account_page()) {
+            echo self::box(wc_get_order($order_id)); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+        }
     }
 
     /**
@@ -139,14 +205,9 @@ final class RGY_WiPay_Order_View {
 
         $action = '';
         if ('paid' === $state) {
-            $title   = __('Payment confirmed', 'revamped-wipay-woocommerce');
-            $charged = self::charged($order);
-            $text    = __('WiPay confirmed your card payment.', 'revamped-wipay-woocommerce');
-            if ('' !== $charged) {
-                /* translators: %s: amount and currency, such as 6.00 USD */
-                $text = sprintf(__('WiPay confirmed your card payment of %s.', 'revamped-wipay-woocommerce'), $charged);
-            }
-            if (self::is_test($order)) {
+            $title = __('Payment confirmed', 'revamped-wipay-woocommerce');
+            $text  = __('WiPay confirmed your card payment.', 'revamped-wipay-woocommerce');
+            if ('sandbox' === self::environment($order)) {
                 $text .= ' ' . __('This was a test payment. No money was taken.', 'revamped-wipay-woocommerce');
             }
         } elseif ('review' === $state) {
@@ -245,6 +306,8 @@ final class RGY_WiPay_Order_View {
             $badge = array('success', __('Paid', 'revamped-wipay-woocommerce'));
         } elseif ('review' === $state) {
             $badge = array('warning', __('Needs checking', 'revamped-wipay-woocommerce'));
+        } elseif ('' !== (string) $order->get_meta(RGY_WiPay_Gateway::META_IN_PROGRESS)) {
+            $badge = array('warning', __('Needs checking', 'revamped-wipay-woocommerce'));
         } elseif ('' !== $transaction || array() !== $payments) {
             $badge = array('neutral', __('Payment recorded', 'revamped-wipay-woocommerce'));
         } else {
@@ -252,22 +315,17 @@ final class RGY_WiPay_Order_View {
         }
 
         $rows = array();
-        $mode = (string) $order->get_meta(RGY_WiPay_Gateway::META_ENVIRONMENT);
+        $mode = self::environment($order);
         if ('' !== $mode) {
             $rows[] = array(__('Mode', 'revamped-wipay-woocommerce'), 'sandbox' === $mode ? __('Test (no money is taken)', 'revamped-wipay-woocommerce') : __('Live', 'revamped-wipay-woocommerce'), '');
         }
         if ('' !== $transaction) {
             $rows[] = array(__('Transaction ID', 'revamped-wipay-woocommerce'), $transaction, 'code');
         }
-        $charged = self::charged($order);
-        if ('' !== $charged) {
-            $rows[] = array(__('Charged by WiPay', 'revamped-wipay-woocommerce'), $charged, '');
-        } else {
-            $sent     = (string) $order->get_meta(RGY_WiPay_Gateway::META_ORIGINAL_TOTAL);
-            $currency = strtoupper((string) $order->get_meta(RGY_WiPay_Gateway::META_SENT_CURRENCY));
-            if (is_numeric($sent) && preg_match('/^[A-Z]{3}$/', $currency)) {
-                $rows[] = array(__('Amount asked for', 'revamped-wipay-woocommerce'), self::money($sent, $currency), '');
-            }
+        $sent = self::sent_amount($order);
+        if ('' !== $sent) {
+            // A card fee the customer pays is added by WiPay on top.
+            $rows[] = array(__('Amount sent to WiPay', 'revamped-wipay-woocommerce'), $sent, '');
         }
 
         $rate  = (string) $order->get_meta(RGY_WiPay_Gateway::META_FX_RATE);
@@ -288,10 +346,6 @@ final class RGY_WiPay_Order_View {
         $attempts = $order->get_meta(RGY_WiPay_Gateway::META_ATTEMPTS);
         if (is_array($attempts) && count($attempts) > 1) {
             $rows[] = array(__('Payment pages opened', 'revamped-wipay-woocommerce'), (string) count($attempts), '');
-        }
-        $message = (string) $order->get_meta(RGY_WiPay_Gateway::META_RESPONSE_MESSAGE);
-        if ('' !== $message) {
-            $rows[] = array(__('WiPay message', 'revamped-wipay-woocommerce'), $message, '');
         }
 
         $html  = '<div class="rgy-wipay-panel">';

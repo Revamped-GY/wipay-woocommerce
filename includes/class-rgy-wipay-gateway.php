@@ -118,8 +118,10 @@ class RGY_WiPay_Gateway extends WC_Payment_Gateway {
     public function payment_fields() {
         $settings = RGY_WiPay_Settings::all();
         echo '<div class="rgy-wipay-pay">';
-        if ('' !== $this->description) {
-            echo wp_kses_post(wpautop(wptexturize($this->description)));
+        // get_description() runs the filter that translation plugins use.
+        $description = (string) $this->get_description();
+        if ('' !== $description) {
+            echo wp_kses_post(wpautop(wptexturize($description)));
         }
         echo '<ul class="rgy-wipay-pay__notes">';
         foreach (self::checkout_notes($settings) as $icon => $text) {

@@ -56,14 +56,23 @@ $order = static function ($status, $tx = '', array $meta = array(), $method = 'r
     return wc_get_order($o->get_id());
 };
 
-// Customer box.
-$paid = $order('processing', 'TX-PAID', array(RGY_WiPay_Gateway::META_CHARGED_TOTAL => '6', RGY_WiPay_Gateway::META_RESPONSE_MESSAGE => 'Approved'));
+// Customer box. The unsigned total and message on the return link are
+// stored too, and must never be shown.
+$paid = $order('processing', 'TX-PAID', array(
+    RGY_WiPay_Gateway::META_CHARGED_TOTAL    => '600.00',
+    RGY_WiPay_Gateway::META_RESPONSE_MESSAGE => 'Approved by the browser',
+    RGY_WiPay_Gateway::META_ATTEMPTS         => array('TX-PAID' => array('total' => '6.00', 'currency' => 'USD', 'environment' => 'live')),
+));
 $box  = RGY_WiPay_Order_View::box($paid);
 $check('paid' === RGY_WiPay_Order_View::state($paid), 'a paid WiPay order is paid');
-$check(false !== strpos($box, "payment of 6.00\u{00A0}USD") && false !== strpos($box, 'rgy-wipay-status--paid'), 'the paid box names what WiPay charged');
+$check(false !== strpos($box, 'rgy-wipay-status--paid') && false === strpos($box, '600'), 'the paid box shows no amount from the return link');
 $check(false === strpos($box, 'No money was taken'), 'a live payment has no test note');
 
-$test = $order('processing', 'TX-TEST', array(RGY_WiPay_Gateway::META_ENVIRONMENT => 'sandbox', RGY_WiPay_Gateway::META_CHARGED_TOTAL => '6.00'));
+// The paid page's mode counts, not a later page opened in the other mode.
+$test = $order('processing', 'TX-TEST', array(
+    RGY_WiPay_Gateway::META_ENVIRONMENT => 'live',
+    RGY_WiPay_Gateway::META_ATTEMPTS    => array('TX-TEST' => array('total' => '6.00', 'currency' => 'USD', 'environment' => 'sandbox')),
+));
 $check(false !== strpos(RGY_WiPay_Order_View::box($test), 'No money was taken'), 'a test payment says no money was taken');
 
 $hold = $order('on-hold', 'TX-HOLD');
@@ -74,6 +83,20 @@ $pending = $order('pending');
 $box     = RGY_WiPay_Order_View::box($pending);
 $check('unpaid' === RGY_WiPay_Order_View::state($pending), 'a pending order is unpaid');
 $check(false !== strpos($box, esc_url($pending->get_checkout_payment_url())), 'the unpaid box links to the order payment page');
+
+// The return could not update the order: it stays pending, with no payment
+// recorded, and the address asks for the waiting message.
+$busy = $order('pending');
+$check('review' === RGY_WiPay_Order_View::state($busy, true), 'a busy return never offers Pay now');
+$check(false === strpos(RGY_WiPay_Order_View::box($busy, true), 'Pay now'), 'the busy return box has no Pay now button');
+
+$stopped = $order('pending', '', array(RGY_WiPay_Gateway::META_IN_PROGRESS => 'TX-HALF'));
+$check('review' === RGY_WiPay_Order_View::state($stopped), 'a payment stopped part way is being checked, not unpaid');
+$check(false !== strpos(RGY_WiPay_Order_View::panel($stopped), 'Needs checking'), 'staff see a payment stopped part way as needing a check');
+
+$check('paid' === RGY_WiPay_Order_View::state($paid, true), 'an old waiting link shows paid once the order is complete');
+$hold_link = $order('on-hold', 'TX-HOLD2');
+$check('review' === RGY_WiPay_Order_View::state($hold_link, true), 'the waiting link on an order on hold is still being checked');
 
 $failed_order = $order('failed');
 $check('' === RGY_WiPay_Order_View::box($failed_order), 'a failed order is left to WooCommerce, which has its own Pay button');
@@ -88,18 +111,35 @@ $check('review' === RGY_WiPay_Order_View::state($extra, true), 'a WiPay payment 
 $check('' === RGY_WiPay_Order_View::box(false), 'a missing order shows nothing');
 
 // Values from WiPay are escaped.
-$evil  = $order('processing', '<script>x</script>', array(RGY_WiPay_Gateway::META_CHARGED_TOTAL => '6.00', RGY_WiPay_Gateway::META_RESPONSE_MESSAGE => '<img src=x onerror=alert(1)>'));
+$evil  = $order('processing', '<script>x</script>', array(RGY_WiPay_Gateway::META_RESPONSE_MESSAGE => '<img src=x onerror=alert(1)>'));
 $panel = RGY_WiPay_Order_View::panel($evil);
-$check(false === strpos($panel, '<script>') && false === strpos($panel, '<img'), 'the panel escapes the transaction ID and WiPay message');
-$bad   = $order('processing', 'TX-BAD', array(RGY_WiPay_Gateway::META_CHARGED_TOTAL => '6.00"><b>', RGY_WiPay_Gateway::META_SENT_CURRENCY => 'US<b>'));
-$check('' === RGY_WiPay_Order_View::charged($bad), 'a charged amount that is not a number is not shown');
+$check(false === strpos($panel, '<script>') && false === strpos($panel, '<img'), 'the panel escapes the transaction ID and shows no return message');
+$bad   = $order('processing', 'TX-BAD', array(RGY_WiPay_Gateway::META_ORIGINAL_TOTAL => '6.00"><b>', RGY_WiPay_Gateway::META_SENT_CURRENCY => 'US<b>'));
+$check('' === RGY_WiPay_Order_View::sent_amount($bad), 'an amount that is not a number is not shown');
 
 // Staff panel.
 $panel = RGY_WiPay_Order_View::panel($paid);
-$check(false !== strpos($panel, '>Paid<') && false !== strpos($panel, "6.00\u{00A0}USD") && false !== strpos($panel, 'TX-PAID'), 'the panel shows status, amount and transaction');
+$check(false !== strpos($panel, '>Paid<') && false !== strpos($panel, "6.00\u{00A0}USD") && false !== strpos($panel, 'TX-PAID'), 'the panel shows status, the signed amount and transaction');
+$check(false === strpos($panel, '600') && false === strpos($panel, 'Approved by the browser'), 'the panel shows nothing from the unsigned return link');
 $rate  = $order('processing', 'TX-RATE', array(RGY_WiPay_Gateway::META_FX_RATE => '0.004785', RGY_WiPay_Gateway::META_FX_FETCHED_AT => time()));
 $check(false !== strpos(RGY_WiPay_Order_View::panel($rate), '1 GYD = 0.004785 USD'), 'the panel shows the exchange rate used');
-$check(false !== strpos(RGY_WiPay_Order_View::panel($pending), 'Amount asked for'), 'an unpaid order shows the amount asked for');
+$check(false !== strpos(RGY_WiPay_Order_View::panel($pending), 'Amount sent to WiPay'), 'an unpaid order shows the amount sent to WiPay');
+
+// Without the box (a guest past WooCommerce's time limit), the page text
+// still asks the customer not to pay again.
+$_GET[RGY_WiPay_Return::NOTICE] = 'review';
+$text = RGY_WiPay_Order_View::instance()->received_text('Thank you.');
+$check(false !== strpos($text, 'Please do not pay again'), 'the waiting message shows when the box cannot be drawn');
+ob_start();
+RGY_WiPay_Order_View::instance()->received_box($hold->get_id());
+ob_end_clean();
+$check('Thank you.' === RGY_WiPay_Order_View::instance()->received_text('Thank you.'), 'the page text is left alone when the box was drawn');
+unset($_GET[RGY_WiPay_Return::NOTICE]);
+
+// The order tracking page uses the account hook, but shows no box.
+ob_start();
+RGY_WiPay_Order_View::instance()->account_box($pending->get_id());
+$check('' === ob_get_clean(), 'the box is not drawn outside the account pages');
 
 $twice = $order('processing', 'TX-ONE');
 $twice->add_meta_data(RGY_WiPay_Gateway::META_KNOWN_PAYMENT, 'TX-TWO');
@@ -123,7 +163,7 @@ $check(empty($wp_meta_boxes[$screen]), 'the panel is not added to another order'
 RGY_WiPay_Order_View::instance()->add_panel('post', $paid);
 $check(empty($wp_meta_boxes['post']), 'the panel is not added to other screens');
 
-foreach (array($paid, $test, $hold, $pending, $failed_order, $other, $extra, $evil, $bad, $rate, $twice) as $o) {
+foreach (array($paid, $test, $hold, $pending, $busy, $stopped, $hold_link, $failed_order, $other, $extra, $evil, $bad, $rate, $twice) as $o) {
     $o->delete(true);
 }
 

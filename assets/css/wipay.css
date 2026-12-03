@@ -32,7 +32,6 @@
 .wc_payment_method.payment_method_rgy_wipay > label {
 	display: inline-flex;
 	align-items: center;
-	justify-content: space-between;
 	gap: 0.25em 0.75em;
 	inline-size: calc(100% - 2.5em);
 	vertical-align: middle;
@@ -40,7 +39,9 @@
 
 .wc_payment_method.payment_method_rgy_wipay > label .rgy-wipay-logo {
 	flex: none;
-	margin-inline-start: 0;
+	/* Pushes the logo to the end. A radio button a theme draws with
+	 * label::before stays next to the name. */
+	margin-inline-start: auto;
 }
 
 .rgy-wipay-pay > p {
