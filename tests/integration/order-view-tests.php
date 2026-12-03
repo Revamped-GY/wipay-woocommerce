@@ -124,12 +124,24 @@ WC()->session->set('order_awaiting_payment', $pending->get_id());
 $errors = new WP_Error();
 RGY_WiPay_Order_View::instance()->hold_checkout(array(), $errors);
 $check(!$errors->has_errors(), 'an ordinary unpaid order goes through Classic Checkout');
-wc_clear_notices();
-RGY_WiPay_Order_View::instance()->hold_pay_page($waiting);
-$pay_page_stopped = 1 === wc_notice_count('error');
-wc_clear_notices();
+// The order pay page sends the customer away before WooCommerce saves the
+// payment method they chose; an ordinary order passes through.
+$redirected = '';
+$catch      = static function ($location) use (&$redirected) {
+    $redirected = $location;
+    throw new RuntimeException('redirect');
+};
+add_filter('wp_redirect', $catch, -100000);
+try {
+    RGY_WiPay_Order_View::instance()->hold_pay_page($waiting);
+} catch (RuntimeException $e) {
+    // Stands in for exit.
+}
+$waiting_redirect = $redirected;
+$redirected       = '';
 RGY_WiPay_Order_View::instance()->hold_pay_page($pending);
-$check($pay_page_stopped && 0 === wc_notice_count('error'), 'the order pay page takes no payment for the waiting order only');
+remove_filter('wp_redirect', $catch, -100000);
+$check(false !== strpos($waiting_redirect, 'order-received') && '' === $redirected, 'the order pay page takes no payment for the waiting order only');
 $thrown = static function ($o) {
     try {
         RGY_WiPay_Order_View::instance()->hold_store_api($o);

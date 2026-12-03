@@ -51,6 +51,10 @@ final class RGY_WiPay_Order_View {
         // Checkout block and its order pay route) reuse an unpaid order.
         add_action('woocommerce_after_checkout_validation', array($this, 'hold_checkout'), 10, 2);
         add_action('woocommerce_before_pay_action', array($this, 'hold_pay_page'));
+        // Before the Store API saves the new payment method on the order,
+        // then once more before it takes the payment.
+        add_action('woocommerce_store_api_checkout_update_order_meta', array($this, 'hold_store_api'));
+        add_action('woocommerce_store_api_checkout_update_order_from_request', array($this, 'hold_store_api'));
         add_action('woocommerce_store_api_checkout_order_processed', array($this, 'hold_store_api'));
         add_action('woocommerce_order_status_changed', array($this, 'settle_marks'), 10, 4);
     }
@@ -88,6 +92,18 @@ final class RGY_WiPay_Order_View {
             : $text;
     }
 
+    /**
+     * Whether WiPay was ever used for the order.
+     */
+    private static function touched($order) {
+        $attempts = $order->get_meta(RGY_WiPay_Gateway::META_ATTEMPTS);
+        return 'rgy_wipay' === $order->get_payment_method()
+            || (is_array($attempts) && array() !== $attempts)
+            || '' !== (string) $order->get_meta(RGY_WiPay_Gateway::META_REQUEST_TRANSACTION_ID)
+            || array() !== self::all_payments($order)
+            || '' !== (string) $order->get_meta(RGY_WiPay_Gateway::META_IN_PROGRESS);
+    }
+
     public static function hold_message() {
         return __('WiPay may already have taken a payment for this order. The store is checking it. Please contact the store before you pay again.', 'revamped-wipay-woocommerce');
     }
@@ -114,11 +130,13 @@ final class RGY_WiPay_Order_View {
     }
 
     /**
-     * The order pay page takes no payment while an error notice is waiting.
+     * The order pay page. WooCommerce saves the chosen payment method right
+     * after this hook, so the customer goes to the order's status box first.
      */
     public function hold_pay_page($order) {
         if ($order instanceof WC_Order && self::needs_check($order)) {
-            wc_add_notice(self::hold_message(), 'error');
+            wp_safe_redirect($order->get_checkout_order_received_url());
+            exit;
         }
     }
 
@@ -142,12 +160,16 @@ final class RGY_WiPay_Order_View {
             return;
         }
         $order = $order instanceof WC_Order ? $order : wc_get_order($order_id);
+        if (!$order || !self::touched($order)) {
+            return;
+        }
+        // The order is saved at this point. A copy read again from the
+        // database also has rows another request added meanwhile, and the
+        // order being saved keeps its own state for other plugins.
+        $order = RGY_WiPay_Return::fresh_order($order_id);
         if (!$order) {
             return;
         }
-        // The order is saved at this point. Another request may have added a
-        // row since this copy of it was read.
-        $order->read_meta_data(true);
         $half = (string) $order->get_meta(RGY_WiPay_Gateway::META_IN_PROGRESS);
         if (array() === $order->get_meta(RGY_WiPay_Gateway::META_UNCONFIRMED, false) && '' === $half) {
             return;
