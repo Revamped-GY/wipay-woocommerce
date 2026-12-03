@@ -18,9 +18,9 @@ Never include live API keys, account numbers, card numbers or customer details.
 ## How payments are protected
 
 - Card details are entered on WiPay's page and never reach the store.
-- Each return link is signed with HMAC-SHA256 and expires after four hours.
-- A payment counts only when its transaction ID was opened for that order and WiPay's hash matches the amount sent. A different amount, currency or order ID in the answer is refused.
-- One WiPay transaction pays one order.
+- Each return link is signed with HMAC-SHA256. After four hours it can no longer complete an order. A genuine payment then puts the order on hold.
+- A payment counts only when its transaction ID was opened for that order and WiPay's hash matches the amount sent. A lower amount or a different currency or order ID in the answer is refused.
+- One WiPay transaction pays one order, once.
 - Test payments are refused in Live mode.
 - Return links are rate limited for each order and IP address.
 - Customer details are sent only to HTTPS addresses on `wipayfinancial.com`.

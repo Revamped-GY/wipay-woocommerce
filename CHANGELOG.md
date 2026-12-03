@@ -15,6 +15,7 @@ Versions follow [semantic versioning](https://semver.org).
 - In Test mode WiPay is shown only to signed-in store staff, because a test payment marks an order paid without collecting money. Stores that tested with customer accounts can choose Everyone.
 - A payment made on an earlier payment page for the same order is accepted. Before, only the last page opened counted.
 - A genuine payment that arrives on an expired link, or after the order total went up, puts the order on hold with its transaction ID. Before, the customer was sent back to the checkout.
+- A return that fails its checks marks an unpaid order failed and names the transaction, so WooCommerce emails the store.
 - A genuine payment for more than the current order total is noted.
 - The daily clean-up of unpaid orders leaves orders made in the admin area and orders with a recent payment page alone.
 - The WiPay logo is loaded from the store itself.
@@ -22,7 +23,7 @@ Versions follow [semantic versioning](https://semver.org).
 - Tested with WooCommerce 11.3.
 
 ### Fixed
-- An old return link could change an order that had since been refunded, or cancelled after payment. It no longer can.
+- An old return link could complete an order again after the shop had refunded, cancelled or reopened it. Each WiPay payment now counts once.
 - A second payment for a paid order is reported in an order note so it can be refunded.
 - A genuine payment made after the customer switched to another payment method was lost. It is now noted and an unpaid order goes on hold.
 - An order paid in one tab while another tab was opening WiPay could go back to Pending.

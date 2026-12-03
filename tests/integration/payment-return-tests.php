@@ -169,7 +169,7 @@ $order->save();
 rgy_return($order, "T{$run}4A");
 rgy_check(rgy_fresh($order)->is_paid(), 'A payment made on an earlier payment page is accepted.');
 rgy_return($order, "T{$run}4B");
-rgy_check(false !== strpos(rgy_notes($order), 'second payment'), 'A second payment for the order is reported to the shop.');
+rgy_check(false !== strpos(rgy_notes($order), 'another payment'), 'A second payment for the order is reported to the shop.');
 
 // The order total went up after the payment page was opened.
 $order = rgy_order("T{$run}5");
@@ -201,12 +201,19 @@ rgy_return($order, "T{$run}6A");
 rgy_check('pending' === rgy_fresh($order)->get_status(), 'The old payment does not pay a reopened order again.');
 rgy_return($order, "T{$run}6B");
 rgy_check(rgy_fresh($order)->is_paid() && "T{$run}6B" === rgy_fresh($order)->get_transaction_id(), 'A new payment pays a reopened order.');
+rgy_fresh($order)->update_status('pending');
+rgy_return($order, "T{$run}6A");
+rgy_return($order, "T{$run}6B");
+rgy_check('pending' === rgy_fresh($order)->get_status(), 'Neither payment counts again when the order is reopened twice.');
 
 // The shop marked the order paid by hand first.
 $order = rgy_order("T{$run}6C");
 rgy_fresh($order)->update_status('completed');
 rgy_return($order, "T{$run}6C");
 rgy_check('completed' === rgy_fresh($order)->get_status() && "T{$run}6C" === rgy_fresh($order)->get_transaction_id() && false !== strpos(rgy_notes($order), 'paid twice'), 'A payment for an order marked paid by hand is recorded.');
+rgy_fresh($order)->update_status('cancelled');
+rgy_return($order, "T{$run}6C");
+rgy_check('cancelled' === rgy_fresh($order)->get_status(), 'It does not revive the order after the shop cancels it.');
 
 // Trashed.
 $order = rgy_order("T{$run}6D");
@@ -242,7 +249,7 @@ do {
     curl_multi_select($multi, 1);
 } while ($running);
 wp_cache_flush();
-rgy_check(rgy_fresh($order)->is_paid() && 1 === substr_count(rgy_notes($order), 'payment completed') && 1 === substr_count(rgy_notes($order), 'second payment'), 'Two payments at once: one completes the order and one is reported.');
+rgy_check(rgy_fresh($order)->is_paid() && 1 === substr_count(rgy_notes($order), 'payment completed') && 1 === substr_count(rgy_notes($order), 'another payment'), 'Two payments at once: one completes the order and one is reported.');
 
 // Late returns.
 $order = rgy_order("T{$run}6");
@@ -268,6 +275,12 @@ rgy_check('on-hold' === rgy_fresh($order)->get_status() && 1 === substr_count(rg
 $notes = rgy_notes($order);
 rgy_return($order, "T{$run}9");
 rgy_check($notes === rgy_notes($order), 'It is reported once.');
+$again = rgy_fresh($order);
+$again->set_payment_method('rgy_wipay');
+$again->set_status('pending');
+$again->save();
+rgy_return($order, "T{$run}9");
+rgy_check('pending' === rgy_fresh($order)->get_status(), 'It does not pay the order after the shop reopens it.');
 $order = rgy_order("T{$run}10", array('env' => 'sandbox'));
 rgy_return($order, "T{$run}10", array(), 0, '123');
 rgy_check(!rgy_fresh($order)->is_paid(), 'A test payment is refused while the store is live.');
@@ -286,6 +299,17 @@ rgy_settings();
 $order = rgy_order("T{$run}12", array('attempts' => false));
 rgy_return($order, "T{$run}12");
 rgy_check(rgy_fresh($order)->is_paid(), 'An order opened before the update is still completed.');
+
+// Another request holds the order.
+$order = rgy_order("T{$run}12B");
+$lock  = RGY_WiPay_Return::lock_order($order->get_id());
+$page  = rgy_return($order, "T{$run}12B");
+rgy_check('' === $page && !rgy_fresh($order)->is_paid() && false === strpos(rgy_notes($order), "T{$run}12B"), 'A busy order shows a page that tries again.');
+$page = rgy_return($order, "T{$run}12B", array('rgy_try' => 4));
+rgy_check(false !== strpos($page, 'rgy_wipay_notice=review') && false !== strpos(rgy_notes($order), "T{$run}12B"), 'After the last try the payment is noted.');
+RGY_WiPay_Return::unlock($lock);
+rgy_return($order, "T{$run}12B");
+rgy_check(rgy_fresh($order)->is_paid(), 'The same link completes the order once it is free.');
 
 // Too many tries.
 $order = rgy_order("T{$run}13");
@@ -352,6 +376,11 @@ remove_filter('pre_http_request', $fake_page, 10);
 wp_set_current_user($rgy_owner);
 $answer = rest_do_request(new WP_REST_Request('GET', '/wc/v3/payment_gateways/rgy_wipay'));
 rgy_check(200 === $answer->get_status() && false === strpos(wp_json_encode($answer->get_data()), 'live-test-key'), 'The REST API does not return the saved API key.');
+$write = new WP_REST_Request('PUT', '/wc/v3/payment_gateways/rgy_wipay');
+$write->set_body_params(array('settings' => array('api_key_live' => '', 'title' => 'Card')));
+rest_do_request($write);
+$stored = RGY_WiPay_Settings::all();
+rgy_check('live-test-key-0001' === $stored['api_key_live'] && 'Card' === $stored['title'], 'Writing the settings back through the REST API keeps the key.');
 
 echo $GLOBALS['rgy_total'] - $GLOBALS['rgy_failed'] . ' of ' . $GLOBALS['rgy_total'] . " checks passed.\n";
 exit($GLOBALS['rgy_failed'] ? 1 : 0);

@@ -197,7 +197,7 @@
                     input.value = '';
                 }
                 input.placeholder = answer.data.keys[name];
-                if (remove) {
+                if (remove && sent.get(remove.name)) {
                     remove.checked = false;
                 }
                 sent.delete(input.name);

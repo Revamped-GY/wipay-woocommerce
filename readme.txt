@@ -95,8 +95,8 @@ Switch on "Keep a log" under Advanced, then open WooCommerce > Status > Logs and
 * The WiPay transaction ID appears on the customer's order page and in order emails
 * A switch on the WiPay page turns automatic updates on
 * A payment made on an earlier payment page for the same order is accepted
-* A genuine payment on an expired link, or after the order total changed, puts the order on hold with a note
-* An old return link never changes an order that was refunded, or cancelled after payment
+* A genuine payment on an expired link, or after the order total went up, puts the order on hold with a note
+* Each WiPay payment counts once, so an old return link cannot complete an order again after a refund
 * A payment that fails its checks marks the order failed, so WooCommerce emails the store
 * A WiPay payment made after the customer switched to another payment method is reported on the order
 * Security: test payments are refused once the store is live

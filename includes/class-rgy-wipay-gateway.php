@@ -22,8 +22,8 @@ class RGY_WiPay_Gateway extends WC_Payment_Gateway {
 
     const META_REQUEST_TRANSACTION_ID = '_rgy_wipay_request_transaction_id';
     const META_PAID_TRANSACTION_ID = '_rgy_wipay_paid_transaction_id';
-    // Genuine payments the order did not need, so each is reported once.
-    const META_EXTRA_PAYMENTS = '_rgy_wipay_extra_payments';
+    // Every WiPay payment already recorded on the order. Each counts once.
+    const META_KNOWN_PAYMENTS = '_rgy_wipay_known_payments';
     const META_RETURN_TS = '_rgy_wipay_return_ts';
     const META_RETURN_TOKEN = '_rgy_wipay_return_token';
 
@@ -518,14 +518,15 @@ class RGY_WiPay_Gateway extends WC_Payment_Gateway {
             return $this->payment_error(__('Card payment is not available right now. Please try again or choose another payment method.', 'revamped-wipay-woocommerce'));
         }
 
-        // The order may have been paid in another tab while WiPay answered.
+        // The order may have been paid, cancelled or given another payment
+        // method in another tab while WiPay answered.
         $lock = RGY_WiPay_Return::lock_order($order_id);
         if (!$lock) {
             return $this->payment_error(__('This order is being updated. Please wait a moment and try again.', 'revamped-wipay-woocommerce'));
         }
         try {
             $order = RGY_WiPay_Return::fresh_order($order_id);
-            if (!$order || RGY_WiPay_Return::is_settled($order)) {
+            if (!$order || !$order->needs_payment() || $this->id !== $order->get_payment_method()) {
                 return array(
                     'result'   => 'success',
                     'redirect' => $order ? $order->get_checkout_order_received_url() : wc_get_checkout_url(),

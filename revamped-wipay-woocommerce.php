@@ -102,6 +102,8 @@ final class RGY_WiPay_WooCommerce_Plugin {
         add_filter('woocommerce_payment_gateways', array($this, 'register_gateway'));
         add_action('woocommerce_api_rgy_wipay_return', array('RGY_WiPay_Return', 'handle'));
         add_filter('woocommerce_rest_prepare_payment_gateway', array($this, 'hide_api_keys'), 10, 2);
+        add_filter('woocommerce_gateway_rgy_wipay_settings_values', array($this, 'keep_api_keys'));
+        add_filter('woocommerce_thankyou_order_received_text', array('RGY_WiPay_Return', 'received_text'), 20);
         add_filter('woocommerce_get_order_item_totals', array($this, 'show_transaction_id'), 10, 2);
     }
 
@@ -136,6 +138,20 @@ final class RGY_WiPay_WooCommerce_Plugin {
             $response->set_data($data);
         }
         return $response;
+    }
+
+    /**
+     * A REST client that reads the settings and writes them all back sends
+     * empty keys. The saved ones stay.
+     */
+    public function keep_api_keys($values) {
+        $saved = RGY_WiPay_Settings::all();
+        foreach (array('api_key_live', 'api_key_sandbox') as $key) {
+            if (is_array($values) && isset($values[$key]) && '' === $values[$key]) {
+                $values[$key] = $saved[$key];
+            }
+        }
+        return $values;
     }
 
     public function register_gateway($gateways) {
@@ -188,7 +204,7 @@ function rgy_wipay_deactivate() {
 
 add_action('rgy_wipay_cleanup_pending_orders', 'rgy_wipay_do_cleanup_pending_orders');
 function rgy_wipay_do_cleanup_pending_orders() {
-    if (!function_exists('wc_get_orders')) {
+    if (!class_exists('RGY_WiPay_Return')) {
         return;
     }
 
@@ -209,15 +225,24 @@ function rgy_wipay_do_cleanup_pending_orders() {
 
     $cancelled = 0;
     foreach ($orders as $order_id) {
-        $order = wc_get_order($order_id);
-        if (!$order || $order->is_paid() || 'admin' === $order->get_created_via() || '' !== (string) $order->get_meta('_rgy_wipay_paid_transaction_id')) {
+        $lock = RGY_WiPay_Return::lock_order($order_id);
+        if (!$lock) {
             continue;
         }
-        // The customer may have opened a new payment page for an older order.
-        if ((time() - absint($order->get_meta('_rgy_wipay_return_ts'))) < $max_age) {
+        $order = RGY_WiPay_Return::fresh_order($order_id);
+        $stale = $order
+            && $order->has_status('pending')
+            && 'admin' !== $order->get_created_via()
+            && '' === (string) $order->get_meta('_rgy_wipay_paid_transaction_id')
+            // The customer may have opened a new payment page for an older order.
+            && (time() - absint($order->get_meta('_rgy_wipay_return_ts'))) >= $max_age;
+        if ($stale) {
+            $order->update_status('cancelled', __('Auto-cancelled: WiPay payment was not completed within the allowed window.', 'revamped-wipay-woocommerce'));
+        }
+        RGY_WiPay_Return::unlock($lock);
+        if (!$stale) {
             continue;
         }
-        $order->update_status('cancelled', __('Auto-cancelled: WiPay payment was not completed within the allowed window.', 'revamped-wipay-woocommerce'));
         // The rest wait for the next day, so one run stays short.
         if (++$cancelled >= 50) {
             break;
