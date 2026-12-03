@@ -59,8 +59,12 @@ check(isset($errors['title']), 'A list in place of text is refused.');
 list($clean) = RGY_WiPay_Settings::validate(array('account_number_live' => ' 123 456 ', 'unknown' => 'x') + $form, $saved);
 check('123456' === $clean['account_number_live'] && !isset($clean['unknown']), 'Spaces are removed from account numbers and unknown fields are dropped.');
 
+$old = array('origin' => 'my shop', 'fx_cache_minutes' => 9999, 'api_base_url' => 'https://proxy.example', 'account_number_live' => '12.3') + $saved;
+list($clean, $errors) = RGY_WiPay_Settings::validate(array_map('strval', $old), $old);
+check(array() === $errors && 1440 === $clean['fx_cache_minutes'] && 'my shop' === $clean['origin'], 'Values saved by an older version do not block saving.');
+
 check('https://tt.wipayfinancial.com' === RGY_WiPay_Settings::trusted_api_base(' https://TT.wipayfinancial.com/ '), 'A WiPay address is accepted.');
-foreach (array('http://tt.wipayfinancial.com', 'https://wipayfinancial.com.evil.example', 'https://evilwipayfinancial.com', 'https://a@tt.wipayfinancial.com', 'https://tt.wipayfinancial.com:8443', 'https://tt.wipayfinancial.com/?x=1', 'javascript:alert(1)', '') as $url) {
+foreach (array('http://tt.wipayfinancial.com', 'https://wipayfinancial.com.evil.example', 'https://evilwipayfinancial.com', 'https://a@tt.wipayfinancial.com', 'https://tt.wipayfinancial.com:8443', 'https://tt.wipayfinancial.com/?x=1', 'https://evil.example\\.wipayfinancial.com', 'javascript:alert(1)', '') as $url) {
     check('' === RGY_WiPay_Settings::trusted_api_base($url), 'Refused as a WiPay address: ' . ('' === $url ? '(empty)' : $url));
 }
 

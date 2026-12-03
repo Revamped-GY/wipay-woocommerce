@@ -96,9 +96,11 @@ Switch on "Keep a log" under Advanced, then open WooCommerce > Status > Logs and
 * A switch on the WiPay page turns automatic updates on
 * A payment made on an earlier payment page for the same order is accepted
 * A genuine payment on an expired link, or after the order total changed, puts the order on hold with a note
-* Orders that were paid, refunded or cancelled are never changed by an old return link
+* An old return link never changes an order that was refunded, or cancelled after payment
+* A payment that fails its checks marks the order failed, so WooCommerce emails the store
+* A WiPay payment made after the customer switched to another payment method is reported on the order
 * Security: test payments are refused once the store is live
-* Security: saved API keys are never sent back to the browser
+* Security: the settings page and WooCommerce's REST API no longer return saved API keys
 * Security: customer details are only sent to wipayfinancial.com and are left out of the log
 * The WiPay logo is loaded from your own site
 * Tested with WooCommerce 11.3

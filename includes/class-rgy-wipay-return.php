@@ -45,13 +45,10 @@ final class RGY_WiPay_Return {
         $ts       = absint(self::param('ts'));
         $order    = $order_id ? wc_get_order($order_id) : false;
 
-        // The same answer for a missing order, another payment method and a
-        // wrong token, and nothing is written, so the address cannot be used
-        // to find orders or fill their notes.
-        if (!$order instanceof WC_Order
-            || 'rgy_wipay' !== $order->get_payment_method()
-            || !self::token_is_ours($order, $ts, self::param('token'))
-        ) {
+        // The same answer for a missing order and a wrong token, and nothing
+        // is written, so the address cannot be used to find orders or fill
+        // their notes.
+        if (!$order instanceof WC_Order || !self::token_is_ours($order, $ts, self::param('token'))) {
             self::log('WiPay return rejected: the link is not valid. order=' . $order_id, 'warning');
             return self::stop(__('Payment verification failed. Please try again or contact the store.', 'revamped-wipay-woocommerce'));
         }
@@ -61,30 +58,57 @@ final class RGY_WiPay_Return {
             return self::stop(__('Too many payment verification attempts. Please try again later.', 'revamped-wipay-woocommerce'));
         }
 
-        $status         = strtolower(self::param('status'));
+        // Returns for one order are handled one after the other.
+        $lock = self::lock_order($order_id);
+        if (!$lock) {
+            self::log('WiPay return could not lock the order. order=' . $order_id, 'warning');
+            wc_add_notice(__('Your payment is being confirmed. Please wait a moment, then reload this page.', 'revamped-wipay-woocommerce'), 'notice');
+            return $order->get_checkout_order_received_url();
+        }
+        try {
+            return self::process_locked($order_id, self::token_is_expired($ts));
+        } finally {
+            self::unlock($lock);
+        }
+    }
+
+    private static function process_locked($order_id, $expired) {
+        $order          = self::fresh_order($order_id);
+        $success        = 'success' === strtolower(self::param('status'));
         $transaction_id = substr(self::param('transaction_id'), 0, 100);
-        $expired        = self::token_is_expired($ts);
+        if (!$order) {
+            return wc_get_checkout_url();
+        }
 
-        self::log('WiPay return received. order=' . $order_id . ' status=' . $status . ' transaction=' . $transaction_id . ($expired ? ' (link expired)' : ''));
+        self::log('WiPay return received. order=' . $order_id . ' status=' . ($success ? 'success' : 'failed') . ' transaction=' . $transaction_id . ($expired ? ' (link expired)' : ''));
 
-        if (self::is_settled($order)) {
-            self::note_extra_payment($order, $status, $transaction_id);
+        $attempt = $success ? self::find_attempt($order, $transaction_id) : null;
+        $problem = $success ? self::check_success($order, $attempt, $transaction_id) : '';
+
+        if ('rgy_wipay' !== $order->get_payment_method()) {
+            // The customer chose another payment method after opening WiPay.
+            if (!$success || '' !== $problem) {
+                return self::stop(__('Your card payment was not completed. Please try again or choose another payment method.', 'revamped-wipay-woocommerce'));
+            }
+            self::note_extra_payment($order, $transaction_id);
+            wc_add_notice(__('WiPay took your card payment, but this order uses another payment method. Please do not pay again and contact the store.', 'revamped-wipay-woocommerce'), 'error');
             return $order->get_checkout_order_received_url();
         }
 
-        if ('success' !== $status) {
+        if (self::is_settled($order, $transaction_id)) {
+            if ($success && '' === $problem) {
+                self::note_extra_payment($order, $transaction_id);
+            }
+            return $order->get_checkout_order_received_url();
+        }
+
+        if (!$success) {
             return self::record_failure($order, $expired);
         }
-
-        $attempt = self::find_attempt($order, $transaction_id);
-        $problem = self::check_success($order, $attempt, $transaction_id);
         if ('' !== $problem) {
-            $order->add_order_note($problem);
-            self::log('WiPay return refused. order=' . $order_id . ' reason=' . $problem, 'warning');
-            return self::stop(__('Payment verification failed. Please contact the store before paying again.', 'revamped-wipay-woocommerce'));
+            return self::refuse($order, $problem, $transaction_id, $expired);
         }
-
-        return self::complete($order_id, $transaction_id, $attempt, $expired);
+        return self::complete($order, $transaction_id, $attempt, $expired);
     }
 
     private static function stop($message) {
@@ -94,30 +118,77 @@ final class RGY_WiPay_Return {
 
     /**
      * Paid, refunded or already matched to a WiPay transaction. A later visit
-     * to the return link must not change such an order.
+     * to a return link must not change such an order.
+     *
+     * An order the shop set back to Pending can be paid with a new
+     * transaction. The old one counts again only if it never completed the
+     * order.
      */
-    private static function is_settled($order) {
-        return $order->is_paid()
-            || $order->has_status('refunded')
-            || '' !== (string) $order->get_meta(RGY_WiPay_Gateway::META_PAID_TRANSACTION_ID);
+    public static function is_settled($order, $transaction_id = '') {
+        if ($order->is_paid() || $order->has_status('refunded')) {
+            return true;
+        }
+        $paid = (string) $order->get_meta(RGY_WiPay_Gateway::META_PAID_TRANSACTION_ID);
+        if ('' === $paid) {
+            return false;
+        }
+        if (!$order->has_status(array('pending', 'failed'))) {
+            return true;
+        }
+        return $paid === $transaction_id && null !== $order->get_date_paid();
     }
 
-    private static function note_extra_payment($order, $status, $transaction_id) {
-        $paid = (string) $order->get_meta(RGY_WiPay_Gateway::META_PAID_TRANSACTION_ID);
-        if ('success' !== $status || '' === $transaction_id || '' === $paid || hash_equals($paid, $transaction_id)) {
+    /**
+     * Tell the shop once about a genuine payment the order did not need.
+     */
+    private static function note_extra_payment($order, $transaction_id) {
+        $paid  = (string) $order->get_meta(RGY_WiPay_Gateway::META_PAID_TRANSACTION_ID);
+        $extra = $order->get_meta(RGY_WiPay_Gateway::META_EXTRA_PAYMENTS);
+        $extra = is_array($extra) ? $extra : array();
+        if (in_array($transaction_id, array_merge($extra, array($paid, (string) $order->get_transaction_id())), true)) {
             return;
         }
-        // Only a payment WiPay really made is worth the store owner's time.
-        $attempt = self::find_attempt($order, $transaction_id);
-        if (!$attempt || !self::hash_is_valid($transaction_id, $attempt)) {
-            return;
-        }
-        $order->add_order_note(sprintf(
+
+        if ('rgy_wipay' !== $order->get_payment_method()) {
+            /* translators: 1: transaction id, 2: payment method */
+            $note = sprintf(__('WiPay took a payment for this order, but the customer had changed the payment method to %2$s. Transaction ID: %1$s. Check the WiPay dashboard, then complete the order or refund the payment.', 'revamped-wipay-woocommerce'), $transaction_id, $order->get_payment_method_title());
+        } elseif ('' !== $paid) {
             /* translators: 1: transaction id, 2: transaction id already recorded */
-            __('WiPay reported a second payment for this order. Transaction ID: %1$s. The order was already paid with %2$s. Check the WiPay dashboard and refund the extra payment.', 'revamped-wipay-woocommerce'),
-            $transaction_id,
-            $paid
-        ));
+            $note = sprintf(__('WiPay reported a second payment for this order. Transaction ID: %1$s. The order was already matched to %2$s. Check the WiPay dashboard and refund the extra payment.', 'revamped-wipay-woocommerce'), $transaction_id, $paid);
+        } else {
+            /* translators: 1: transaction id, 2: order status */
+            $note = sprintf(__('WiPay took a payment for this order when it was already %2$s. Transaction ID: %1$s. Check that the customer has not paid twice.', 'revamped-wipay-woocommerce'), $transaction_id, wc_get_order_status_name($order->get_status()));
+            if ('' === (string) $order->get_transaction_id()) {
+                $order->set_transaction_id($transaction_id);
+            }
+        }
+
+        $extra[] = $transaction_id;
+        $order->update_meta_data(RGY_WiPay_Gateway::META_EXTRA_PAYMENTS, $extra);
+        $order->save();
+        if ($order->has_status(array('pending', 'failed'))) {
+            $order->update_status('on-hold', $note);
+        } else {
+            $order->add_order_note($note);
+        }
+    }
+
+    /**
+     * A success that cannot be trusted fails the order, so the shop gets
+     * WooCommerce's failed order email. A genuine return can still pay it.
+     */
+    private static function refuse($order, $problem, $transaction_id, $expired) {
+        self::log('WiPay return refused. order=' . $order->get_id() . ' reason=' . $problem, 'warning');
+        if ('' !== $transaction_id) {
+            /* translators: %s: transaction id */
+            $problem .= ' ' . sprintf(__('Transaction ID: %s.', 'revamped-wipay-woocommerce'), $transaction_id);
+        }
+        if (!$expired && $order->has_status('pending')) {
+            $order->update_status('failed', $problem);
+        } else {
+            $order->add_order_note($problem);
+        }
+        return self::stop(__('Payment verification failed. Please contact the store before paying again.', 'revamped-wipay-woocommerce'));
     }
 
     private static function record_failure($order, $expired) {
@@ -175,8 +246,7 @@ final class RGY_WiPay_Return {
             return __('WiPay returned success without a transaction ID. The order was not marked paid.', 'revamped-wipay-woocommerce');
         }
         if (!$attempt) {
-            /* translators: %s: transaction id */
-            return sprintf(__('WiPay returned transaction %s, which was not opened for this order. The order was not marked paid.', 'revamped-wipay-woocommerce'), $transaction_id);
+            return __('WiPay returned a transaction that was not opened for this order. The order was not marked paid.', 'revamped-wipay-woocommerce');
         }
 
         $expected_id = (string) $order->get_meta(RGY_WiPay_Gateway::META_WIPAY_ORDER_ID);
@@ -231,24 +301,18 @@ final class RGY_WiPay_Return {
      * Mark the order paid, or put it on hold when a genuine payment needs a
      * person to look at it.
      */
-    private static function complete($order_id, $transaction_id, $attempt, $expired) {
-        // One WiPay transaction pays one order. The lock stops two returns
-        // carrying the same transaction from completing two orders at once.
-        $lock = self::acquire_lock('tx|' . $transaction_id);
+    private static function complete($order, $transaction_id, $attempt, $expired) {
+        $order_id = $order->get_id();
+
+        // One WiPay transaction pays one order. The lock stops two orders
+        // being completed by the same transaction at once.
+        $lock = self::wait_for_lock('tx|' . $transaction_id);
         if (!$lock) {
-            wc_add_notice(__('Your payment is being confirmed. Please wait a moment, then check your order.', 'revamped-wipay-woocommerce'), 'notice');
-            return wc_get_order($order_id)->get_checkout_order_received_url();
+            wc_add_notice(__('Your payment is being confirmed. Please wait a moment, then reload this page.', 'revamped-wipay-woocommerce'), 'notice');
+            return $order->get_checkout_order_received_url();
         }
 
         try {
-            $order = wc_get_order($order_id);
-            if (!$order) {
-                return wc_get_checkout_url();
-            }
-            if (self::is_settled($order)) {
-                return $order->get_checkout_order_received_url();
-            }
-
             $others = self::orders_paid_with_transaction($transaction_id, $order_id);
             if ($others) {
                 $order->update_status('on-hold', sprintf(
@@ -261,6 +325,8 @@ final class RGY_WiPay_Return {
                 return self::stop(__('Payment verification failed. Please contact the store.', 'revamped-wipay-woocommerce'));
             }
 
+            // Saved together with the new status, so an interrupted request
+            // leaves nothing half done and the link can be opened again.
             $order->update_meta_data(RGY_WiPay_Gateway::META_PAID_TRANSACTION_ID, $transaction_id);
             $order->update_meta_data(RGY_WiPay_Gateway::META_TRANSACTION_ID, $transaction_id);
             $order->update_meta_data(RGY_WiPay_Gateway::META_CHARGED_TOTAL, self::param('total'));
@@ -268,29 +334,46 @@ final class RGY_WiPay_Return {
 
             $review = self::reason_to_review($order, $attempt, $expired);
             if ('' !== $review) {
-                $order->set_transaction_id($transaction_id);
-                $order->save();
-                $order->update_status('on-hold', sprintf(
-                    /* translators: 1: transaction id, 2: reason */
-                    __('WiPay took a payment for this order. Transaction ID: %1$s. %2$s Check the WiPay dashboard, then complete or refund the order.', 'revamped-wipay-woocommerce'),
-                    $transaction_id,
-                    $review
-                ));
+                self::hold($order, $transaction_id, $review);
                 return $order->get_checkout_order_received_url();
             }
 
-            $order->save();
-            $order->payment_complete($transaction_id);
+            $completed = $order->payment_complete($transaction_id);
+            $order     = self::fresh_order($order_id);
+            if (!$completed || !$order->get_date_paid()) {
+                $order->update_meta_data(RGY_WiPay_Gateway::META_PAID_TRANSACTION_ID, $transaction_id);
+                self::hold($order, $transaction_id, __('WooCommerce could not mark the order paid.', 'revamped-wipay-woocommerce'));
+                return $order->get_checkout_order_received_url();
+            }
 
             /* translators: 1: transaction id, 2: message */
             $note = sprintf(__('WiPay payment completed. Transaction ID: %1$s. Message: %2$s', 'revamped-wipay-woocommerce'), $transaction_id, '' !== self::param('message') ? self::param('message') : '-');
+            if (is_numeric($attempt['store_total']) && (float) $attempt['store_total'] > (float) $order->get_total() + 0.009) {
+                $note .= ' ' . self::total_changed($order, $attempt) . ' ' . __('Refund the difference if the customer paid too much.', 'revamped-wipay-woocommerce');
+            }
             if ('sandbox' === self::attempt_environment($attempt)) {
                 $note .= ' ' . __('This was a test payment. No money was collected.', 'revamped-wipay-woocommerce');
             }
             $order->add_order_note($note);
             return $order->get_checkout_order_received_url();
         } finally {
-            self::release_lock($lock);
+            self::unlock($lock);
+        }
+    }
+
+    private static function hold($order, $transaction_id, $reason) {
+        $note = sprintf(
+            /* translators: 1: transaction id, 2: reason */
+            __('WiPay took a payment for this order. Transaction ID: %1$s. %2$s Check the WiPay dashboard, then complete or refund the order.', 'revamped-wipay-woocommerce'),
+            $transaction_id,
+            $reason
+        );
+        $order->set_transaction_id($transaction_id);
+        $order->save();
+        if ($order->has_status(array('pending', 'failed', 'cancelled'))) {
+            $order->update_status('on-hold', $note);
+        } else {
+            $order->add_order_note($note);
         }
     }
 
@@ -300,14 +383,58 @@ final class RGY_WiPay_Return {
         }
         $same_currency = '' === $attempt['store_currency'] || strtoupper($attempt['store_currency']) === strtoupper($order->get_currency());
         if (!$same_currency || (is_numeric($attempt['store_total']) && ((float) $attempt['store_total'] + 0.009) < (float) $order->get_total())) {
-            return sprintf(
-                /* translators: 1: total when the payment page was opened, 2: total now */
-                __('The order total was %1$s when the payment page was opened and is %2$s now.', 'revamped-wipay-woocommerce'),
-                $attempt['store_currency'] . ' ' . $attempt['store_total'],
-                $order->get_currency() . ' ' . number_format((float) $order->get_total(), 2, '.', '')
-            );
+            return self::total_changed($order, $attempt);
         }
         return '';
+    }
+
+    private static function total_changed($order, $attempt) {
+        return sprintf(
+            /* translators: 1: total when the payment page was opened, 2: total now */
+            __('The order total was %1$s when the payment page was opened and is %2$s now.', 'revamped-wipay-woocommerce'),
+            $attempt['store_currency'] . ' ' . $attempt['store_total'],
+            $order->get_currency() . ' ' . number_format((float) $order->get_total(), 2, '.', '')
+        );
+    }
+
+    /**
+     * The order as it is in the database now, not as this request read it
+     * before waiting for a lock or for WiPay.
+     *
+     * @return WC_Order|false
+     */
+    public static function fresh_order($order_id) {
+        clean_post_cache($order_id);
+        WC_Cache_Helper::invalidate_cache_group('object_' . $order_id);
+        // Passed on to the HPOS data store when it has this method.
+        WC_Data_Store::load('order')->clear_cached_data(array($order_id));
+        $cache = 'Automattic\\WooCommerce\\Caches\\OrderCache';
+        if (class_exists($cache)) {
+            wc_get_container()->get($cache)->remove($order_id);
+        }
+        $order = wc_get_order($order_id);
+        return $order instanceof WC_Order ? $order : false;
+    }
+
+    /**
+     * @return array{key: string, value: string}|null
+     */
+    public static function lock_order($order_id) {
+        return self::wait_for_lock('order|' . absint($order_id));
+    }
+
+    /**
+     * Try for up to five seconds. A database deadlock also counts as a miss.
+     */
+    private static function wait_for_lock($name) {
+        for ($i = 0; $i < 20; $i++) {
+            $lock = self::acquire_lock($name);
+            if ($lock) {
+                return $lock;
+            }
+            usleep(250000);
+        }
+        return null;
     }
 
     public static function build_token($order_id, $order_key, $ts) {
@@ -390,7 +517,7 @@ final class RGY_WiPay_Return {
         return array('key' => $key, 'value' => $value);
     }
 
-    private static function release_lock(array $lock) {
+    public static function unlock(array $lock) {
         global $wpdb;
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery
         $wpdb->query($wpdb->prepare(

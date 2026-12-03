@@ -14,6 +14,9 @@ grep -qF "## [$version]" CHANGELOG.md || { echo "CHANGELOG.md has no entry for $
 grep -qF "= $version =" readme.txt || { echo "readme.txt has no changelog entry for $version." >&2; exit 1; }
 
 find . -name '*.php' -not -path './build/*' -print0 | xargs -0 -n1 php -l >/dev/null
+if command -v node >/dev/null; then
+    for script in assets/js/*.js assets/admin/*.js; do node --check "$script"; done
+fi
 for test in tests/run-*.php; do php "$test"; done
 
 rm -rf build

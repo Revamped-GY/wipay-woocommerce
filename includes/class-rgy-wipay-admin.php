@@ -98,6 +98,7 @@ final class RGY_WiPay_Admin {
                 'save'    => __('Save changes', 'revamped-wipay-woocommerce'),
                 'offline' => __('Nothing was saved. Check your internet connection and try again.', 'revamped-wipay-woocommerce'),
                 'session' => __('Nothing was saved. Your sign-in has expired: reload the page and sign in again.', 'revamped-wipay-woocommerce'),
+                'server'  => __('The website had an error, so the change may not be saved. Reload the page to check.', 'revamped-wipay-woocommerce'),
                 'testing' => __('Checking with WiPay…', 'revamped-wipay-woocommerce'),
                 'rate'    => __('Getting the rate…', 'revamped-wipay-woocommerce'),
                 'copied'  => __('Copied', 'revamped-wipay-woocommerce'),
@@ -390,6 +391,9 @@ final class RGY_WiPay_Admin {
             array(0 === strpos(home_url('/'), 'https://'), __('Secure website (HTTPS)', 'revamped-wipay-woocommerce'), 0 === strpos(home_url('/'), 'https://') ? __('Your store address uses HTTPS.', 'revamped-wipay-woocommerce') : __('Your store address does not use HTTPS. Ask your host to turn it on before taking live payments.', 'revamped-wipay-woocommerce'), ''),
             array($live, __('Live mode', 'revamped-wipay-woocommerce'), $live ? __('Real payments are switched on.', 'revamped-wipay-woocommerce') : __('Switch to Live after a successful test order.', 'revamped-wipay-woocommerce'), 'account'),
         );
+        if ('' !== (string) $settings['api_base_url'] && '' === RGY_WiPay_Settings::trusted_api_base($settings['api_base_url'])) {
+            $steps[] = array(false, __('WiPay address', 'revamped-wipay-woocommerce'), __('The saved address is not on wipayfinancial.com, so the address for your country is used. Clear it under Advanced.', 'revamped-wipay-woocommerce'), 'advanced');
+        }
         echo '<ul class="rgyw-steps">';
         foreach ($steps as $step) {
             echo '<li class="' . ($step[0] ? 'is-done' : 'is-todo') . '"><span class="dashicons dashicons-' . ($step[0] ? 'yes' : 'minus') . '" aria-hidden="true"></span>';

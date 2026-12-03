@@ -106,7 +106,8 @@ function rgy_notes($order) {
     return implode("\n", wp_list_pluck(wc_get_order_notes(array('order_id' => $order->get_id())), 'content'));
 }
 
-$run = strtoupper(wp_generate_password(6, false, false));
+$rgy_owner = get_users(array('role' => 'administrator', 'number' => 1, 'fields' => 'ids'))[0];
+$run       = strtoupper(wp_generate_password(6, false, false));
 rgy_settings();
 
 // A genuine payment, then the same link again.
@@ -141,7 +142,7 @@ rgy_return($order, "T{$run}3", array('token' => null));
 rgy_check('pending' === rgy_fresh($order)->get_status() && $before === rgy_notes($order), 'A forged or missing token changes nothing and writes no note.');
 rgy_return($order, "T{$run}3", array('hash' => md5('guess')));
 rgy_return($order, "T{$run}3", array('hash' => null));
-rgy_check(!rgy_fresh($order)->is_paid(), 'A wrong or missing hash is refused.');
+rgy_check('failed' === rgy_fresh($order)->get_status() && false !== strpos(rgy_notes($order), "T{$run}3"), 'A wrong or missing hash fails the order and the note names the transaction.');
 rgy_return($order, "T{$run}3", array('transaction_id' => "T{$run}X", 'hash' => md5("T{$run}X" . '6.00' . 'live-test-key-0001')));
 rgy_check(!rgy_fresh($order)->is_paid(), 'A transaction that was not opened for the order is refused.');
 rgy_return($order, "T{$run}3", array('total' => '1.00'));
@@ -182,6 +183,67 @@ $order->save();
 rgy_return($order, "T{$run}5");
 rgy_check('on-hold' === rgy_fresh($order)->get_status(), 'A payment for less than the current total goes on hold.');
 
+// The order total went down.
+$order = rgy_order("T{$run}5L");
+$order->update_meta_data(RGY_WiPay_Gateway::META_ATTEMPTS, array("T{$run}5L" => array('total' => '6.00', 'currency' => 'USD', 'store_total' => '1500.00', 'store_currency' => 'GYD', 'environment' => 'live')));
+$order->save();
+rgy_return($order, "T{$run}5L");
+rgy_check(rgy_fresh($order)->is_paid() && false !== strpos(rgy_notes($order), 'Refund the difference'), 'A payment for more than the current total is noted.');
+
+// The shop set a paid order back to Pending.
+$order = rgy_order("T{$run}6A");
+rgy_return($order, "T{$run}6A");
+$again = rgy_fresh($order);
+$again->update_meta_data(RGY_WiPay_Gateway::META_ATTEMPTS, $again->get_meta(RGY_WiPay_Gateway::META_ATTEMPTS) + array("T{$run}6B" => array('total' => '6.00', 'currency' => 'USD', 'store_total' => '1200.00', 'store_currency' => 'GYD', 'environment' => 'live')));
+$again->set_status('pending');
+$again->save();
+rgy_return($order, "T{$run}6A");
+rgy_check('pending' === rgy_fresh($order)->get_status(), 'The old payment does not pay a reopened order again.');
+rgy_return($order, "T{$run}6B");
+rgy_check(rgy_fresh($order)->is_paid() && "T{$run}6B" === rgy_fresh($order)->get_transaction_id(), 'A new payment pays a reopened order.');
+
+// The shop marked the order paid by hand first.
+$order = rgy_order("T{$run}6C");
+rgy_fresh($order)->update_status('completed');
+rgy_return($order, "T{$run}6C");
+rgy_check('completed' === rgy_fresh($order)->get_status() && "T{$run}6C" === rgy_fresh($order)->get_transaction_id() && false !== strpos(rgy_notes($order), 'paid twice'), 'A payment for an order marked paid by hand is recorded.');
+
+// Trashed.
+$order = rgy_order("T{$run}6D");
+rgy_fresh($order)->delete(false);
+rgy_return($order, "T{$run}6D");
+rgy_check('trash' === rgy_fresh($order)->get_status() && false === strpos(rgy_notes($order), 'payment completed') && false !== strpos(rgy_notes($order), "T{$run}6D"), 'A payment for a trashed order is noted and not called complete.');
+
+// Two payments for one order at the same moment.
+$order    = rgy_order("T{$run}6E");
+$attempts = $order->get_meta(RGY_WiPay_Gateway::META_ATTEMPTS);
+$attempts["T{$run}6F"] = $attempts["T{$run}6E"];
+$order->update_meta_data(RGY_WiPay_Gateway::META_ATTEMPTS, $attempts);
+$order->save();
+$ts    = time();
+$multi = curl_multi_init();
+$calls = array();
+foreach (array('6E', '6F', '6E', '6F') as $suffix) {
+    $call = curl_init(add_query_arg(array(
+        'wc_order'       => $order->get_id(),
+        'ts'             => $ts,
+        'token'          => RGY_WiPay_Return::build_token($order->get_id(), $order->get_order_key(), $ts),
+        'status'         => 'success',
+        'transaction_id' => "T{$run}{$suffix}",
+        'total'          => '6.00',
+        'hash'           => md5("T{$run}{$suffix}" . '6.00' . 'live-test-key-0001'),
+    ), home_url('/wc-api/rgy_wipay_return/')));
+    curl_setopt($call, CURLOPT_RETURNTRANSFER, true);
+    curl_multi_add_handle($multi, $call);
+    $calls[] = $call;
+}
+do {
+    curl_multi_exec($multi, $running);
+    curl_multi_select($multi, 1);
+} while ($running);
+wp_cache_flush();
+rgy_check(rgy_fresh($order)->is_paid() && 1 === substr_count(rgy_notes($order), 'payment completed') && 1 === substr_count(rgy_notes($order), 'second payment'), 'Two payments at once: one completes the order and one is reported.');
+
 // Late returns.
 $order = rgy_order("T{$run}6");
 rgy_return($order, "T{$run}6", array(), 5 * HOUR_IN_SECONDS);
@@ -198,8 +260,14 @@ rgy_check(false !== strpos($location, wc_get_checkout_url()), 'The customer goes
 
 // Other payment methods and test payments.
 $order = rgy_order("T{$run}9", array('method' => 'bacs'));
+rgy_return($order, "T{$run}9", array('status' => 'failed'));
+rgy_return($order, "T{$run}9", array('hash' => 'x'));
+rgy_check('pending' === rgy_fresh($order)->get_status(), 'A failed return leaves an order with another payment method alone.');
 rgy_return($order, "T{$run}9");
-rgy_check('pending' === rgy_fresh($order)->get_status(), 'An order with another payment method is left alone.');
+rgy_check('on-hold' === rgy_fresh($order)->get_status() && 1 === substr_count(rgy_notes($order), "T{$run}9"), 'A genuine payment after the method changed puts the order on hold.');
+$notes = rgy_notes($order);
+rgy_return($order, "T{$run}9");
+rgy_check($notes === rgy_notes($order), 'It is reported once.');
 $order = rgy_order("T{$run}10", array('env' => 'sandbox'));
 rgy_return($order, "T{$run}10", array(), 0, '123');
 rgy_check(!rgy_fresh($order)->is_paid(), 'A test payment is refused while the store is live.');
@@ -225,7 +293,7 @@ for ($i = 0; $i < 21; $i++) {
     rgy_return($order, "T{$run}13", array('status' => 'success', 'hash' => 'x'));
 }
 rgy_return($order, "T{$run}13");
-rgy_check('pending' === rgy_fresh($order)->get_status(), 'Repeated tries on one order are limited.');
+rgy_check(!rgy_fresh($order)->is_paid(), 'Repeated tries on one order are limited.');
 
 // Who is offered WiPay.
 $gateway = new RGY_WiPay_Gateway();
@@ -234,7 +302,7 @@ rgy_check($gateway->is_available(), 'Customers are offered WiPay in Live mode.')
 rgy_settings(array('environment' => 'sandbox'));
 $gateway = new RGY_WiPay_Gateway();
 rgy_check(!$gateway->is_available(), 'Customers are not offered WiPay in Test mode.');
-wp_set_current_user(get_user_by('login', 'owner')->ID);
+wp_set_current_user($rgy_owner);
 rgy_check($gateway->is_available(), 'Store staff are offered WiPay in Test mode.');
 wp_set_current_user(0);
 rgy_settings(array('environment' => 'sandbox', 'sandbox_visibility' => 'everyone'));
@@ -256,6 +324,34 @@ $retry->save();
 rgy_wipay_do_cleanup_pending_orders();
 rgy_check('cancelled' === rgy_fresh($old)->get_status(), 'An abandoned order is cancelled.');
 rgy_check('pending' === rgy_fresh($retry)->get_status(), 'An old order with a new payment page is kept.');
+
+// Opening WiPay, with WiPay's answer replaced.
+$order     = rgy_order("T{$run}16", array('attempts' => false));
+$paid_tx   = '';
+$fake_page = static function ($answer, $args, $url) use ($order, $run, &$paid_tx) {
+    if (false === strpos($url, 'wipayfinancial.com')) {
+        return $answer;
+    }
+    if ('' !== $paid_tx) {
+        wc_get_order($order->get_id())->payment_complete($paid_tx);
+    }
+    return array('headers' => array(), 'cookies' => array(), 'response' => array('code' => 200, 'message' => 'OK'), 'body' => wp_json_encode(array('url' => 'https://gy.wipayfinancial.com/pay', 'transaction_id' => "T{$run}17")));
+};
+add_filter('pre_http_request', $fake_page, 10, 3);
+rgy_settings(array('charge_currency' => 'usd'));
+$gateway = new RGY_WiPay_Gateway();
+$result  = $gateway->process_payment($order->get_id());
+$stored  = rgy_fresh($order)->get_meta(RGY_WiPay_Gateway::META_ATTEMPTS);
+rgy_check('https://gy.wipayfinancial.com/pay' === $result['redirect'] && isset($stored["T{$run}17"]), 'Opening WiPay stores the transaction on the order.');
+$paid_tx = "T{$run}18";
+$result  = $gateway->process_payment($order->get_id());
+rgy_check(rgy_fresh($order)->is_paid() && false !== strpos($result['redirect'], 'order-received'), 'An order paid while WiPay answers stays paid.');
+remove_filter('pre_http_request', $fake_page, 10);
+
+// WooCommerce's REST API.
+wp_set_current_user($rgy_owner);
+$answer = rest_do_request(new WP_REST_Request('GET', '/wc/v3/payment_gateways/rgy_wipay'));
+rgy_check(200 === $answer->get_status() && false === strpos(wp_json_encode($answer->get_data()), 'live-test-key'), 'The REST API does not return the saved API key.');
 
 echo $GLOBALS['rgy_total'] - $GLOBALS['rgy_failed'] . ' of ' . $GLOBALS['rgy_total'] . " checks passed.\n";
 exit($GLOBALS['rgy_failed'] ? 1 : 0);

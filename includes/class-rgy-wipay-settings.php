@@ -100,6 +100,10 @@ final class RGY_WiPay_Settings {
     public static function validate(array $input, array $current) {
         $clean  = $current;
         $errors = array();
+        // A value saved by an older version never blocks the rest of the form.
+        $same   = static function ($key, $value) use ($current) {
+            return isset($current[$key]) && (string) $current[$key] === $value;
+        };
         $text   = static function ($key) use ($input) {
             return isset($input[$key]) && is_scalar($input[$key]) ? trim((string) $input[$key]) : '';
         };
@@ -127,7 +131,7 @@ final class RGY_WiPay_Settings {
 
         foreach (array('account_number_live', 'account_number_sandbox') as $key) {
             $value = preg_replace('/\s+/', '', $text($key));
-            if ('' !== $value && !preg_match('/^[A-Za-z0-9_-]{1,40}$/', $value)) {
+            if ('' !== $value && !$same($key, $value) && !preg_match('/^[A-Za-z0-9_-]{1,40}$/', $value)) {
                 $errors[$key] = __('Use only the numbers and letters WiPay gave you.', 'revamped-wipay-woocommerce');
             } else {
                 $clean[$key] = $value;
@@ -146,21 +150,25 @@ final class RGY_WiPay_Settings {
         }
 
         $base = $text('api_base_url');
-        if ('' !== $base && '' === self::trusted_api_base($base)) {
+        if ($same('api_base_url', $base)) {
+            $clean['api_base_url'] = $base;
+        } elseif ('' !== $base && '' === self::trusted_api_base($base)) {
             $errors['api_base_url'] = __('Enter an https address on wipayfinancial.com, or leave this empty.', 'revamped-wipay-woocommerce');
         } else {
             $clean['api_base_url'] = self::trusted_api_base($base);
         }
 
         $minutes = $text('fx_cache_minutes');
-        if (!ctype_digit($minutes) || (int) $minutes < 5 || (int) $minutes > 1440) {
+        if ($same('fx_cache_minutes', $minutes)) {
+            $clean['fx_cache_minutes'] = max(5, min(1440, (int) $minutes));
+        } elseif (!ctype_digit($minutes) || (int) $minutes < 5 || (int) $minutes > 1440) {
             $errors['fx_cache_minutes'] = __('Enter a number of minutes from 5 to 1440.', 'revamped-wipay-woocommerce');
         } else {
             $clean['fx_cache_minutes'] = (int) $minutes;
         }
 
         $origin = sanitize_text_field($text('origin'));
-        if ('' !== $origin && !preg_match('/^[A-Za-z0-9_.-]{1,64}$/', $origin)) {
+        if ('' !== $origin && !$same('origin', $origin) && !preg_match('/^[A-Za-z0-9_.-]{1,64}$/', $origin)) {
             $errors['origin'] = __('Use letters, numbers, dots, dashes and underscores.', 'revamped-wipay-woocommerce');
         } else {
             $clean['origin'] = '' !== $origin ? $origin : self::defaults()['origin'];
@@ -182,6 +190,9 @@ final class RGY_WiPay_Settings {
             return '';
         }
         $host    = strtolower($parts['host']);
+        if (!preg_match('/^[a-z0-9.-]+$/', $host)) {
+            return '';
+        }
         $domains = (array) apply_filters('rgy_wipay_api_domains', array(self::API_DOMAIN));
         foreach ($domains as $domain) {
             $domain = strtolower((string) $domain);

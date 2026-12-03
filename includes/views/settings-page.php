@@ -45,7 +45,7 @@ $sections    = array(
             <?php endforeach; ?>
         </nav>
 
-        <form class="rgyw-form" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" novalidate>
+        <form class="rgyw-form" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" autocomplete="off" novalidate>
             <input type="hidden" name="action" value="rgy_wipay_save">
             <?php wp_nonce_field(RGY_WiPay_Admin::NONCE); ?>
 

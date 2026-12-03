@@ -22,6 +22,8 @@ class RGY_WiPay_Gateway extends WC_Payment_Gateway {
 
     const META_REQUEST_TRANSACTION_ID = '_rgy_wipay_request_transaction_id';
     const META_PAID_TRANSACTION_ID = '_rgy_wipay_paid_transaction_id';
+    // Genuine payments the order did not need, so each is reported once.
+    const META_EXTRA_PAYMENTS = '_rgy_wipay_extra_payments';
     const META_RETURN_TS = '_rgy_wipay_return_ts';
     const META_RETURN_TOKEN = '_rgy_wipay_return_token';
 
@@ -516,6 +518,34 @@ class RGY_WiPay_Gateway extends WC_Payment_Gateway {
             return $this->payment_error(__('Card payment is not available right now. Please try again or choose another payment method.', 'revamped-wipay-woocommerce'));
         }
 
+        // The order may have been paid in another tab while WiPay answered.
+        $lock = RGY_WiPay_Return::lock_order($order_id);
+        if (!$lock) {
+            return $this->payment_error(__('This order is being updated. Please wait a moment and try again.', 'revamped-wipay-woocommerce'));
+        }
+        try {
+            $order = RGY_WiPay_Return::fresh_order($order_id);
+            if (!$order || RGY_WiPay_Return::is_settled($order)) {
+                return array(
+                    'result'   => 'success',
+                    'redirect' => $order ? $order->get_checkout_order_received_url() : wc_get_checkout_url(),
+                );
+            }
+            $this->store_attempt($order, $page['transaction_id'], $charge, $env, $wipay_order_id, $ts, $token);
+        } finally {
+            RGY_WiPay_Return::unlock($lock);
+        }
+
+        return array(
+            'result'   => 'success',
+            'redirect' => $page['url'],
+        );
+    }
+
+    /**
+     * Keep what was sent to WiPay, to compare with what comes back.
+     */
+    private function store_attempt($order, $transaction_id, array $charge, $env, $wipay_order_id, $ts, $token) {
         $order->update_meta_data(self::META_WIPAY_ORDER_ID, $wipay_order_id);
         $order->update_meta_data(self::META_ORIGINAL_TOTAL, $charge['sent_total']);
         $order->update_meta_data(self::META_SENT_CURRENCY, $charge['sent_currency']);
@@ -525,14 +555,14 @@ class RGY_WiPay_Gateway extends WC_Payment_Gateway {
         $order->update_meta_data(self::META_FX_RATE, $charge['fx_rate']);
         $order->update_meta_data(self::META_FX_FETCHED_AT, $charge['fx_fetched_at']);
         $order->update_meta_data(self::META_ENVIRONMENT, $env);
-        $order->update_meta_data(self::META_REQUEST_TRANSACTION_ID, $page['transaction_id']);
+        $order->update_meta_data(self::META_REQUEST_TRANSACTION_ID, $transaction_id);
         $order->update_meta_data(self::META_RETURN_TS, $ts);
         $order->update_meta_data(self::META_RETURN_TOKEN, $token);
 
-        if ('' !== $page['transaction_id']) {
+        if ('' !== $transaction_id) {
             $attempts = $order->get_meta(self::META_ATTEMPTS);
             $attempts = is_array($attempts) ? $attempts : array();
-            $attempts[$page['transaction_id']] = array(
+            $attempts[$transaction_id] = array(
                 'total'          => $charge['sent_total'],
                 'currency'       => $charge['sent_currency'],
                 'store_total'    => $charge['store_total'],
@@ -544,11 +574,6 @@ class RGY_WiPay_Gateway extends WC_Payment_Gateway {
 
         $order->set_status('pending', __('Awaiting WiPay payment.', 'revamped-wipay-woocommerce'));
         $order->save();
-
-        return array(
-            'result'   => 'success',
-            'redirect' => $page['url'],
-        );
     }
 
     private function payment_error($message) {

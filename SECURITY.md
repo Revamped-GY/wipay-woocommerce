@@ -19,12 +19,12 @@ Never include live API keys, account numbers, card numbers or customer details.
 
 - Card details are entered on WiPay's page and never reach the store.
 - Each return link is signed with HMAC-SHA256 and expires after four hours.
-- A payment counts only when WiPay's hash, the transaction ID, the amount and the currency match what was sent.
+- A payment counts only when its transaction ID was opened for that order and WiPay's hash matches the amount sent. A different amount, currency or order ID in the answer is refused.
 - One WiPay transaction pays one order.
 - Test payments are refused in Live mode.
 - Return links are rate limited for each order and IP address.
 - Customer details are sent only to HTTPS addresses on `wipayfinancial.com`.
-- Saved API keys are never sent back to the browser, and the log leaves out keys and customer details.
+- The settings page and WooCommerce's REST API do not return saved API keys. The log leaves out keys and customer details.
 
 ## Updates
 

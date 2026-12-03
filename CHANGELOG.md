@@ -15,6 +15,7 @@ Versions follow [semantic versioning](https://semver.org).
 - In Test mode WiPay is shown only to signed-in store staff, because a test payment marks an order paid without collecting money. Stores that tested with customer accounts can choose Everyone.
 - A payment made on an earlier payment page for the same order is accepted. Before, only the last page opened counted.
 - A genuine payment that arrives on an expired link, or after the order total went up, puts the order on hold with its transaction ID. Before, the customer was sent back to the checkout.
+- A genuine payment for more than the current order total is noted.
 - The daily clean-up of unpaid orders leaves orders made in the admin area and orders with a recent payment page alone.
 - The WiPay logo is loaded from the store itself.
 - Overview, Help and the gateway settings are now one page. Saved settings are kept.
@@ -23,11 +24,14 @@ Versions follow [semantic versioning](https://semver.org).
 ### Fixed
 - An old return link could change an order that had since been refunded, or cancelled after payment. It no longer can.
 - A second payment for a paid order is reported in an order note so it can be refunded.
+- A genuine payment made after the customer switched to another payment method was lost. It is now noted and an unpaid order goes on hold.
+- An order paid in one tab while another tab was opening WiPay could go back to Pending.
+- An order the shop set back to Pending can be paid again.
 
 ### Security
 - A test payment is refused once the store is in Live mode.
 - A return link with a wrong token no longer writes to the order, and the answer does not show whether the order exists.
-- Saved API keys are never sent back to the browser.
+- The settings page and WooCommerce's REST API no longer return saved API keys. The page shows the last four characters.
 - Customer details are sent only to HTTPS addresses on `wipayfinancial.com`. The `rgy_wipay_api_domains` filter adds others.
 - The log no longer contains customer details or the signed return link.
 
