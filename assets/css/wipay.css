@@ -143,3 +143,10 @@
 		justify-self: start;
 	}
 }
+
+/* WooCommerce's Pay buttons for a failed order, while the box asks the
+   customer not to pay again. */
+.rgy-wipay-status--review ~ .woocommerce-thankyou-order-failed-actions,
+.wc-block-order-confirmation-status:has(.rgy-wipay-status--review) .wc-block-order-confirmation-status__actions {
+	display: none;
+}

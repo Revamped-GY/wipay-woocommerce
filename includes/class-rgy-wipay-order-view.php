@@ -7,8 +7,10 @@
  * screen. Everything shown here is read from the order. Nothing is changed.
  *
  * While WiPay may have taken a payment that the order does not show yet,
- * WooCommerce does not offer to pay or cancel the order and does not cancel
- * it for being unpaid.
+ * the customer is not offered Pay or Cancel, Classic Checkout does not reuse
+ * the order and WooCommerce does not cancel it for being unpaid. The order
+ * still needs payment as far as WooCommerce is concerned: changing that
+ * would let Classic Checkout complete it without any payment.
  *
  * @package Revamped_WiPay_WooCommerce
  */
@@ -41,21 +43,84 @@ final class RGY_WiPay_Order_View {
         add_action('wp_enqueue_scripts', array($this, 'enqueue_front'));
         add_action('add_meta_boxes', array($this, 'add_panel'), 10, 2);
         add_action('admin_enqueue_scripts', array($this, 'enqueue_admin'));
-        // Covers every Pay button, the order pay page and the Store API.
-        add_filter('woocommerce_valid_order_statuses_for_payment', array($this, 'hold_statuses'), 10, 2);
-        add_filter('woocommerce_valid_order_statuses_for_cancel', array($this, 'hold_statuses'), 10, 2);
+        add_filter('woocommerce_my_account_my_orders_actions', array($this, 'hold_actions'), 10, 2);
+        add_filter('woocommerce_valid_order_statuses_for_cancel', array($this, 'hold_cancel'), 10, 2);
         add_filter('woocommerce_cancel_unpaid_order', array($this, 'hold_unpaid_cancel'), 10, 2);
+        add_filter('woocommerce_thankyou_order_failed_text', array($this, 'failed_text'), 10, 2);
+        add_action('woocommerce_checkout_process', array($this, 'hold_checkout'));
+        add_action('woocommerce_order_status_changed', array($this, 'settle_unconfirmed'), 10, 4);
     }
 
+    /* ---------------------------------------------------------------------
+     * Holding an order while a payment waits for a check
+     * ------------------------------------------------------------------- */
+
     /**
-     * No statuses can be paid or cancelled while a payment waits for a check.
+     * The Pay and Cancel buttons in the account's order list and on the
+     * order page.
      */
-    public function hold_statuses($statuses, $order = null) {
+    public function hold_actions($actions, $order = null) {
+        if (is_array($actions) && $order instanceof WC_Order && self::needs_check($order)) {
+            unset($actions['pay'], $actions['cancel']);
+        }
+        return $actions;
+    }
+
+    public function hold_cancel($statuses, $order = null) {
         return $order instanceof WC_Order && self::needs_check($order) ? array() : $statuses;
     }
 
     public function hold_unpaid_cancel($cancel, $order = null) {
         return $order instanceof WC_Order && self::needs_check($order) ? false : $cancel;
+    }
+
+    /**
+     * WooCommerce's text for a failed order asks the customer to try again.
+     * Its buttons are hidden by the stylesheet next to the status box.
+     */
+    public function failed_text($text, $order = null) {
+        return $order instanceof WC_Order && self::needs_check($order)
+            ? esc_html__('WiPay may have taken a payment for this order. The store will check it. Please do not pay again.', 'revamped-wipay-woocommerce')
+            : $text;
+    }
+
+    /**
+     * Classic Checkout reuses the unpaid order in the session when the cart
+     * has not changed. It must not be paid again while a payment is checked.
+     */
+    public function hold_checkout() {
+        if (!function_exists('WC') || !WC()->session || !WC()->cart) {
+            return;
+        }
+        $order = wc_get_order(absint(WC()->session->get('order_awaiting_payment')));
+        if ($order instanceof WC_Order && self::needs_check($order) && $order->has_cart_hash(WC()->cart->get_cart_hash())) {
+            wc_add_notice(__('WiPay may already have taken a payment for this order. The store is checking it. Please contact the store before you pay again.', 'revamped-wipay-woocommerce'), 'error');
+        }
+    }
+
+    /**
+     * Once the order is paid, held, refunded or set to another status, a
+     * busy payment counts as recorded. A second payment then shows as one,
+     * and the order can be paid again if the store reopens it.
+     */
+    public function settle_unconfirmed($order_id, $from, $to, $order = null) {
+        $open = array('pending', 'failed', 'cancelled');
+        if (!in_array($from, $open, true) || in_array($to, $open, true)) {
+            return;
+        }
+        $order = $order instanceof WC_Order ? $order : wc_get_order($order_id);
+        if (!$order) {
+            return;
+        }
+        $waiting = self::unconfirmed($order);
+        if (array() === $order->get_meta(RGY_WiPay_Gateway::META_UNCONFIRMED, false)) {
+            return;
+        }
+        $order->delete_meta_data(RGY_WiPay_Gateway::META_UNCONFIRMED);
+        foreach ($waiting as $transaction_id) {
+            $order->add_meta_data(RGY_WiPay_Gateway::META_KNOWN_PAYMENT, $transaction_id);
+        }
+        $order->save_meta_data();
     }
 
     /* ---------------------------------------------------------------------
@@ -113,11 +178,11 @@ final class RGY_WiPay_Order_View {
     /**
      * WiPay may have taken a payment that the order does not show yet: a
      * return arrived while the order was busy, or stopped part way. Only
-     * pending and failed orders count. Once the store has completed or
-     * cancelled the order, the marks left on it no longer matter.
+     * orders that are not paid count. A busy payment counts as recorded once
+     * the order moves on (settle_unconfirmed()).
      */
     public static function needs_check($order) {
-        if (!$order->has_status(array('pending', 'failed'))) {
+        if (!$order->has_status(array('pending', 'failed', 'cancelled'))) {
             return false;
         }
         if (array() !== self::unconfirmed($order)) {
@@ -152,7 +217,7 @@ final class RGY_WiPay_Order_View {
 
         if ($review) {
             // The link alone proves nothing: anyone can add it to an address.
-            if (!$check && array() === $payments && !$order->has_status('on-hold')) {
+            if (!$check && array() === $payments && !($ours && $order->has_status('on-hold'))) {
                 return self::state($order);
             }
             // The store finished with the order after the link was made.
@@ -441,7 +506,7 @@ final class RGY_WiPay_Order_View {
             $html .= '<p class="rgy-wipay-panel__warning">' . esc_html(sprintf(__('This order uses %1$s, but WiPay took a payment for it: %2$s. Refund it in WiPay if it is not needed.', 'revamped-wipay-woocommerce'), $order->get_payment_method_title() ? $order->get_payment_method_title() : $order->get_payment_method(), $payments[0])) . '</p>';
         } elseif (array() !== $waiting && self::needs_check($order)) {
             /* translators: %s: transaction ID */
-            $html .= '<p class="rgy-wipay-panel__warning">' . esc_html(sprintf(__('WiPay took payment %s while the order was busy, so it is not recorded here. Check the WiPay dashboard, then complete the order or refund the payment.', 'revamped-wipay-woocommerce'), $waiting[0])) . '</p>';
+            $html .= '<p class="rgy-wipay-panel__warning">' . esc_html(sprintf(__('WiPay took payment %s while the order was busy, so it is not recorded here. Check the WiPay dashboard, then complete the order, or refund the payment and set the order to Refunded.', 'revamped-wipay-woocommerce'), $waiting[0])) . '</p>';
         }
         if ($rows) {
             $html .= '<dl class="rgy-wipay-panel__list">';

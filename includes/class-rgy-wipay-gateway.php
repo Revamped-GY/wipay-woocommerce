@@ -569,7 +569,8 @@ class RGY_WiPay_Gateway extends WC_Payment_Gateway {
         }
         try {
             $order = RGY_WiPay_Return::fresh_order($order_id);
-            if (!$order || !$order->needs_payment() || $this->id !== $order->get_payment_method()) {
+            // A payment that WiPay may already have taken is checked first.
+            if (!$order || !$order->needs_payment() || $this->id !== $order->get_payment_method() || RGY_WiPay_Order_View::needs_check($order)) {
                 return array(
                     'result'   => 'success',
                     'redirect' => $order ? $order->get_checkout_order_received_url() : wc_get_checkout_url(),

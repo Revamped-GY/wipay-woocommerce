@@ -97,7 +97,36 @@ $waiting->save();
 $waiting = wc_get_order($waiting->get_id());
 $check('review' === RGY_WiPay_Order_View::state($waiting) && false === strpos(RGY_WiPay_Order_View::box($waiting), 'Pay now'), 'a busy payment is being checked without the waiting link');
 $check('review' === RGY_WiPay_Order_View::state($waiting, true), 'a busy payment is being checked with the waiting link');
-$check(!$waiting->needs_payment() && $pending->needs_payment(), 'WooCommerce offers no Pay button while a payment waits for a check');
+$actions = wc_get_account_orders_actions($waiting);
+$check(!isset($actions['pay']) && !isset($actions['cancel']) && isset(wc_get_account_orders_actions($pending)['pay']), 'WooCommerce offers no Pay or Cancel button while a payment waits for a check');
+// WooCommerce must still see the order as unpaid, or Classic Checkout
+// would complete it without a payment.
+$check($waiting->needs_payment(), 'the waiting order still needs payment as far as WooCommerce is concerned');
+$check(false !== strpos(RGY_WiPay_Order_View::instance()->failed_text('Declined.', $waiting), 'do not pay again') && 'Declined.' === RGY_WiPay_Order_View::instance()->failed_text('Declined.', $pending), 'the failed order text does not ask the customer to try again');
+
+// Classic Checkout would reuse the waiting order for the same cart.
+WC()->frontend_includes();
+WC()->initialize_session();
+WC()->initialize_cart();
+$product = new WC_Product_Simple();
+$product->set_name('Test goods');
+$product->set_regular_price('10');
+$product->save();
+WC()->cart->empty_cart();
+WC()->cart->add_to_cart($product->get_id());
+$waiting->set_cart_hash(WC()->cart->get_cart_hash());
+$waiting->save();
+WC()->session->set('order_awaiting_payment', $waiting->get_id());
+wc_clear_notices();
+RGY_WiPay_Order_View::instance()->hold_checkout();
+$check(1 === wc_notice_count('error'), 'Classic Checkout stops instead of reusing the waiting order');
+WC()->session->set('order_awaiting_payment', $pending->get_id());
+wc_clear_notices();
+RGY_WiPay_Order_View::instance()->hold_checkout();
+$check(0 === wc_notice_count('error'), 'an ordinary unpaid order goes through Classic Checkout');
+WC()->cart->empty_cart();
+WC()->session->set('order_awaiting_payment', 0);
+$product->delete(true);
 $check(array() === apply_filters('woocommerce_valid_order_statuses_for_cancel', array('pending', 'failed'), $waiting), 'the customer cannot cancel it either');
 $check(false === apply_filters('woocommerce_cancel_unpaid_order', true, $waiting) && true === apply_filters('woocommerce_cancel_unpaid_order', true, $pending), 'WooCommerce does not cancel it for being unpaid');
 
@@ -108,11 +137,36 @@ $again->add_meta_data(RGY_WiPay_Gateway::META_UNCONFIRMED, 'TX-AGAIN');
 $again->save();
 $check('review' === RGY_WiPay_Order_View::state(wc_get_order($again->get_id())), 'a busy payment on a reopened order is being checked');
 
-// Staff refunded it in WiPay and cancelled the order.
-$dropped = $order('cancelled');
+// Staff refunded it in WiPay and set the order to Refunded.
+$dropped = $order('pending');
 $dropped->add_meta_data(RGY_WiPay_Gateway::META_UNCONFIRMED, 'TX-DROP');
 $dropped->save();
-$check('' === RGY_WiPay_Order_View::state(wc_get_order($dropped->get_id())), 'a cancelled order shows no waiting message');
+$dropped = wc_get_order($dropped->get_id());
+$dropped->set_status('refunded');
+$dropped->save();
+$dropped = wc_get_order($dropped->get_id());
+$check('' === RGY_WiPay_Order_View::state($dropped) && array() === RGY_WiPay_Order_View::unconfirmed($dropped) && in_array('TX-DROP', RGY_WiPay_Order_View::payments($dropped), true), 'once the store deals with the order, the busy payment counts as recorded');
+$dropped->set_status('pending');
+$dropped->save();
+$check('unpaid' === RGY_WiPay_Order_View::state(wc_get_order($dropped->get_id())), 'and the store can reopen the order for payment');
+
+// WooCommerce cancelled the order while the customer was paying.
+$late = $order('cancelled');
+$late->add_meta_data(RGY_WiPay_Gateway::META_UNCONFIRMED, 'TX-LATE');
+$late->save();
+$check('review' === RGY_WiPay_Order_View::state(wc_get_order($late->get_id())), 'a payment on a cancelled order is being checked');
+
+// Two tabs: one payment is busy while the other completes the order.
+$race = $order('pending');
+$race->add_meta_data(RGY_WiPay_Gateway::META_UNCONFIRMED, 'TX-RB');
+$race->save();
+$race = wc_get_order($race->get_id());
+$race->update_meta_data(RGY_WiPay_Gateway::META_PAID_TRANSACTION_ID, 'TX-RA');
+$race->add_meta_data(RGY_WiPay_Gateway::META_KNOWN_PAYMENT, 'TX-RA');
+$race->set_transaction_id('TX-RA');
+$race->set_status('processing');
+$race->save();
+$check(false !== strpos(RGY_WiPay_Order_View::panel(wc_get_order($race->get_id())), 'More than one payment'), 'a busy payment is kept when another payment completes the order');
 
 $by_hand = $order('processing');
 $check('' === RGY_WiPay_Order_View::state($by_hand, true), 'an old waiting link on an order accepted by hand shows nothing');
@@ -231,7 +285,7 @@ $check(empty($wp_meta_boxes['post']), 'the panel is not added to other screens')
 $gateway = new RGY_WiPay_Gateway();
 $check(false !== strpos($gateway->get_icon(), 'alt=""'), 'the checkout logo is not read out twice');
 
-foreach (array($paid, $test, $hold, $pending, $busy, $waiting, $again, $dropped, $by_hand, $other_half, $paid_waiting, $stopped, $stopped_failed, $left, $reopened, $opened, $twice_done, $refunded, $hold_link, $failed_order, $other, $extra, $stripe, $evil, $bad, $rate, $twice) as $o) {
+foreach (array($paid, $test, $hold, $pending, $busy, $waiting, $again, $dropped, $late, $race, $by_hand, $other_half, $paid_waiting, $stopped, $stopped_failed, $left, $reopened, $opened, $twice_done, $refunded, $hold_link, $failed_order, $other, $extra, $stripe, $evil, $bad, $rate, $twice) as $o) {
     $o->delete(true);
 }
 

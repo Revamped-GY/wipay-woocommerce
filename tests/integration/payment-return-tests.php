@@ -327,7 +327,7 @@ rgy_check(false !== strpos($page, 'rgy_wipay_notice=review') && false !== strpos
 rgy_check(array("T{$run}12B") === RGY_WiPay_Order_View::unconfirmed(rgy_fresh($order)) && 'review' === RGY_WiPay_Order_View::state(rgy_fresh($order)), 'Every later view of the busy order says the payment is being checked.');
 rgy_return($order, "T{$run}12B", array('rgy_try' => 4));
 rgy_check(1 === substr_count(rgy_notes($order), "T{$run}12B"), 'Opening the last try again adds no second note.');
-rgy_check(!rgy_fresh($order)->needs_payment(), 'WooCommerce does not offer to pay the busy order again.');
+rgy_check(!isset(wc_get_account_orders_actions(rgy_fresh($order))['pay']), 'WooCommerce does not offer to pay the busy order again.');
 $page = rgy_return($order, "T{$run}12C", array('status' => 'failed', 'rgy_try' => 4));
 rgy_check(false === strpos($page, 'rgy_wipay_notice=review'), 'A declined payment on a busy order is not shown as taken.');
 RGY_WiPay_Return::unlock($lock);
