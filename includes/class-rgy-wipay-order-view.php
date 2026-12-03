@@ -51,8 +51,10 @@ final class RGY_WiPay_Order_View {
         // Checkout block and its order pay route) reuse an unpaid order.
         add_action('woocommerce_after_checkout_validation', array($this, 'hold_checkout'), 10, 2);
         add_action('woocommerce_before_pay_action', array($this, 'hold_pay_page'));
-        // Before the Store API saves the new payment method on the order,
-        // then once more before it takes the payment.
+        // The Checkout block, before it touches the order it would reuse. The
+        // later hooks are a second line, for the order pay route and for
+        // orders reached another way.
+        add_action('woocommerce_store_api_checkout_update_customer_from_request', array($this, 'hold_store_api_checkout'), 10, 2);
         add_action('woocommerce_store_api_checkout_update_order_meta', array($this, 'hold_store_api'));
         add_action('woocommerce_store_api_checkout_update_order_from_request', array($this, 'hold_store_api'));
         add_action('woocommerce_store_api_checkout_order_processed', array($this, 'hold_store_api'));
@@ -141,10 +143,37 @@ final class RGY_WiPay_Order_View {
     }
 
     /**
+     * Placing an order in the Checkout block reuses the session's unpaid
+     * order when the cart has not changed. WooCommerce writes a payment
+     * method on that order before its later hooks run, so this refuses
+     * while the order is still untouched.
+     */
+    public function hold_store_api_checkout($customer, $request = null) {
+        if (($request instanceof WP_REST_Request && 'POST' !== $request->get_method()) || !function_exists('WC') || !WC()->session || !WC()->cart) {
+            return;
+        }
+        $order = wc_get_order(absint(WC()->session->get('store_api_draft_order', 0)));
+        if (!$order instanceof WC_Order || !$order->has_status(array('pending', 'failed')) || !self::needs_check($order)) {
+            return;
+        }
+        // WooCommerce works the totals out next; the hash covers them.
+        WC()->cart->calculate_totals();
+        if ($order->has_cart_hash(WC()->cart->get_cart_hash())) {
+            self::refuse_store_api();
+        }
+    }
+
+    /**
      * The Store API sends the order to a payment method right after this.
      */
     public function hold_store_api($order) {
-        if ($order instanceof WC_Order && self::needs_check($order) && class_exists('Automattic\WooCommerce\StoreApi\Exceptions\RouteException')) {
+        if ($order instanceof WC_Order && self::needs_check($order)) {
+            self::refuse_store_api();
+        }
+    }
+
+    private static function refuse_store_api() {
+        if (class_exists('Automattic\WooCommerce\StoreApi\Exceptions\RouteException')) {
             throw new \Automattic\WooCommerce\StoreApi\Exceptions\RouteException('rgy_wipay_payment_waiting', esc_html(self::hold_message()), 409);
         }
     }

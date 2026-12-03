@@ -151,6 +151,19 @@ $thrown = static function ($o) {
     return false;
 };
 $check($thrown($waiting) && !$thrown($pending), 'the Checkout block takes no payment for the waiting order only');
+// Placing the order in the Checkout block is refused before the order it
+// would reuse is changed.
+$place = static function ($o, $method = 'POST') {
+    WC()->session->set('store_api_draft_order', $o->get_id());
+    try {
+        RGY_WiPay_Order_View::instance()->hold_store_api_checkout(WC()->customer, new WP_REST_Request($method, '/wc/store/v1/checkout'));
+    } catch (Exception $e) {
+        return true;
+    }
+    return false;
+};
+$check($place($waiting) && !$place($waiting, 'PUT') && !$place($pending), 'placing the waiting order in the Checkout block is refused first');
+WC()->session->set('store_api_draft_order', 0);
 $gateway = new RGY_WiPay_Gateway();
 wc_clear_notices();
 $result = $gateway->process_payment($waiting->get_id());
