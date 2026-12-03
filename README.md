@@ -4,7 +4,7 @@ Take credit and debit card payments in WooCommerce with [WiPay](https://wipayfin
 
 Customers pay on WiPay's own page, so card numbers never touch your store. When they return, the payment is checked and the order is updated.
 
-[Download the latest version](https://github.com/Revamped-GY/Woocomerce-Wipay-Plugin-Revamped/releases/latest/download/revamped-wipay-woocommerce.zip) · [Product page](https://revamped.gy/wipay-woocommerce-plugin/) · [Changelog](CHANGELOG.md)
+[Download the latest version](https://github.com/Revamped-GY/wipay-woocommerce/releases/latest/download/revamped-wipay-woocommerce.zip) · [Product page](https://revamped.gy/wipay-woocommerce-plugin/) · [Changelog](CHANGELOG.md)
 
 ![WiPay settings overview in WordPress](.github/images/settings-overview.webp)
 
@@ -32,7 +32,7 @@ You also need HTTPS on your store and a verified WiPay business account for live
 
 ## Install
 
-1. Download [revamped-wipay-woocommerce.zip](https://github.com/Revamped-GY/Woocomerce-Wipay-Plugin-Revamped/releases/latest/download/revamped-wipay-woocommerce.zip).
+1. Download [revamped-wipay-woocommerce.zip](https://github.com/Revamped-GY/wipay-woocommerce/releases/latest/download/revamped-wipay-woocommerce.zip).
 2. In WordPress, open **Plugins → Add New Plugin → Upload Plugin**, choose the ZIP and activate it.
 3. Open **WiPay** in the WordPress menu.
 

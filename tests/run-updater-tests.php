@@ -92,13 +92,13 @@ function github_release(string $version, array $assets, array $extra = array()):
     ), $extra)));
 }
 
-$api = 'https://api.github.com/repos/Revamped-GY/Woocomerce-Wipay-Plugin-Revamped/releases/latest';
-$zip = 'https://github.com/Revamped-GY/Woocomerce-Wipay-Plugin-Revamped/releases/download/v9.9.9/revamped-wipay-woocommerce-v9.9.9.zip';
+$api = 'https://api.github.com/repos/Revamped-GY/wipay-woocommerce/releases/latest';
+$zip = 'https://github.com/Revamped-GY/wipay-woocommerce/releases/download/v9.9.9/revamped-wipay-woocommerce-v9.9.9.zip';
 $sha = $zip . '.sha256';
 $hash = hash('sha256', 'package');
 $updater = RGY_WiPay_Updater::instance();
 
-check($updater->get_repo() === 'Revamped-GY/Woocomerce-Wipay-Plugin-Revamped', 'The default repository is the Revamped-GY repository.');
+check($updater->get_repo() === 'Revamped-GY/wipay-woocommerce', 'The default repository is the Revamped-GY repository.');
 
 // A complete release is read from GitHub.
 reset_state();

@@ -10,7 +10,7 @@ msgstr ""
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "POT-Creation-Date: 2026-12-03T15:58:32+00:00\n"
 "Project-Id-Version: Revamped WiPay Gateway for WooCommerce 1.4.0\n"
-"Report-Msgid-Bugs-To: https://github.com/Revamped-GY/Woocomerce-Wipay-Plugin-Revamped/issues\n"
+"Report-Msgid-Bugs-To: https://github.com/Revamped-GY/wipay-woocommerce/issues\n"
 "X-Domain: revamped-wipay-woocommerce\n"
 "X-Generator: WP-CLI 3.0.1\n"
 

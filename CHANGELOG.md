@@ -20,6 +20,7 @@ Versions follow [semantic versioning](https://semver.org).
 - The daily clean-up of unpaid orders leaves orders made in the admin area and orders with a recent payment page alone.
 - The WiPay logo is loaded from the store itself.
 - Overview, Help and the gateway settings are now one page. Saved settings are kept.
+- The repository is now [Revamped-GY/wipay-woocommerce](https://github.com/Revamped-GY/wipay-woocommerce). The old address still works, also for updates.
 - Tested with WooCommerce 11.3.
 
 ### Fixed
@@ -48,7 +49,7 @@ Versions follow [semantic versioning](https://semver.org).
 - The API base URL override and the payment page URL returned by WiPay must use HTTPS.
 
 ### Fixed
-- Updates did not work for copies installed from GitHub. The updater pointed at a repository that does not exist and the 1.2.0 release had no ZIP attached. It now reads releases from `Revamped-GY/Woocomerce-Wipay-Plugin-Revamped` and falls back to the update file on revamped.gy.
+- Updates did not work for copies installed from GitHub. The updater pointed at a repository that does not exist and the 1.2.0 release had no ZIP attached. It now reads releases from `Revamped-GY/wipay-woocommerce` and falls back to the update file on revamped.gy.
 - A failed update check was repeated on every admin page load. It is now remembered for an hour.
 - An update no longer moves the plugin into a different folder, which could leave it deactivated.
 - The stale pending order clean-up was only scheduled on activation, so sites that updated to 1.2.0 never ran it. It is scheduled on load when missing, and it compares order times to the second.

@@ -13,7 +13,7 @@
  * Requires at least: 6.0
  * Requires PHP: 7.4
  * Requires Plugins: woocommerce
- * Update URI: https://github.com/Revamped-GY/Woocomerce-Wipay-Plugin-Revamped
+ * Update URI: https://github.com/Revamped-GY/wipay-woocommerce
  *
  * WC requires at least: 6.0
  * WC tested up to: 11.3
@@ -45,7 +45,7 @@ if (!defined('RGY_WIPAY_LOGO_URL')) {
 
 if (!defined('RGY_WIPAY_GITHUB_REPO')) {
     // Releases published on this repository are offered as updates.
-    define('RGY_WIPAY_GITHUB_REPO', 'Revamped-GY/Woocomerce-Wipay-Plugin-Revamped');
+    define('RGY_WIPAY_GITHUB_REPO', 'Revamped-GY/wipay-woocommerce');
 }
 
 if (!defined('RGY_WIPAY_UPDATE_JSON_URL')) {

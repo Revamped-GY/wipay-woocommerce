@@ -9,7 +9,7 @@
 
 ## Report a problem
 
-Please do not open a public issue. Use [private vulnerability reporting](https://github.com/Revamped-GY/Woocomerce-Wipay-Plugin-Revamped/security/advisories/new) or email contact@revamped.gy.
+Please do not open a public issue. Use [private vulnerability reporting](https://github.com/Revamped-GY/wipay-woocommerce/security/advisories/new) or email contact@revamped.gy.
 
 Include the plugin, WordPress and WooCommerce versions, the steps to reproduce the problem and its effect. You will get an answer within five working days. Please wait for a fixed release before you publish details. We credit reporters in the changelog if they want it.
 

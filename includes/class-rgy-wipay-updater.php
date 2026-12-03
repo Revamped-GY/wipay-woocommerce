@@ -2,7 +2,7 @@
 /**
  * Plugin updates through the native WordPress updater.
  *
- * Updates come from GitHub Releases on Revamped-GY/Woocomerce-Wipay-Plugin-Revamped.
+ * Updates come from GitHub Releases on Revamped-GY/wipay-woocommerce.
  * Each release must carry revamped-wipay-woocommerce-vX.Y.Z.zip and its
  * .zip.sha256 file. The package is downloaded and checked against that hash
  * before WordPress unpacks it.
@@ -19,7 +19,7 @@ if (!defined('ABSPATH')) {
 
 final class RGY_WiPay_Updater {
 
-    const DEFAULT_REPO = 'Revamped-GY/Woocomerce-Wipay-Plugin-Revamped';
+    const DEFAULT_REPO = 'Revamped-GY/wipay-woocommerce';
     const SLUG = 'revamped-wipay-woocommerce';
     const CACHE_KEY = 'rgy_wipay_update_info_v2';
     const FAILURE_KEY = 'rgy_wipay_update_check_failed';
