@@ -91,7 +91,7 @@ Switch on "Keep a log" under Advanced, then open WooCommerce > Status > Logs and
 
 = 1.4.1 =
 * Checkout shows a larger WiPay logo, that customers pay on WiPay's secure page and which cards are accepted, on both checkouts
-* The order received page and the account's order page show the payment status: confirmed, being checked, or not paid with a Pay now button. A payment WiPay took that the store has not recorded yet always shows as being checked
+* The order received page and the account's order page show the payment status: confirmed, being checked, or not paid with a Pay now button. A payment WiPay took that the store has not recorded yet always shows as being checked, and WooCommerce does not offer to pay for or cancel that order
 * A WiPay payment panel on the order screen shows the status, mode, transaction ID, amount sent to WiPay, exchange rate and any second payment
 * The update details window no longer calls the plugin untested on a WordPress point release, and shows the real release time
 

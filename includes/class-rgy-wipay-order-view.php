@@ -6,6 +6,10 @@
  * their account's order page. Staff see a WiPay payment panel on the order
  * screen. Everything shown here is read from the order. Nothing is changed.
  *
+ * While WiPay may have taken a payment that the order does not show yet,
+ * WooCommerce does not offer to pay or cancel the order and does not cancel
+ * it for being unpaid.
+ *
  * @package Revamped_WiPay_WooCommerce
  */
 
@@ -37,6 +41,21 @@ final class RGY_WiPay_Order_View {
         add_action('wp_enqueue_scripts', array($this, 'enqueue_front'));
         add_action('add_meta_boxes', array($this, 'add_panel'), 10, 2);
         add_action('admin_enqueue_scripts', array($this, 'enqueue_admin'));
+        // Covers every Pay button, the order pay page and the Store API.
+        add_filter('woocommerce_valid_order_statuses_for_payment', array($this, 'hold_statuses'), 10, 2);
+        add_filter('woocommerce_valid_order_statuses_for_cancel', array($this, 'hold_statuses'), 10, 2);
+        add_filter('woocommerce_cancel_unpaid_order', array($this, 'hold_unpaid_cancel'), 10, 2);
+    }
+
+    /**
+     * No statuses can be paid or cancelled while a payment waits for a check.
+     */
+    public function hold_statuses($statuses, $order = null) {
+        return $order instanceof WC_Order && self::needs_check($order) ? array() : $statuses;
+    }
+
+    public function hold_unpaid_cancel($cancel, $order = null) {
+        return $order instanceof WC_Order && self::needs_check($order) ? false : $cancel;
     }
 
     /* ---------------------------------------------------------------------
@@ -93,15 +112,19 @@ final class RGY_WiPay_Order_View {
 
     /**
      * WiPay may have taken a payment that the order does not show yet: a
-     * return stopped part way or arrived while the order was busy. Only
-     * orders that are not paid count. Once the store has dealt with the
-     * order, the marks left on it no longer matter.
+     * return arrived while the order was busy, or stopped part way. Only
+     * pending and failed orders count. Once the store has completed or
+     * cancelled the order, the marks left on it no longer matter.
      */
-    private static function needs_check($order) {
-        if (!$order->has_status(array('pending', 'failed', 'cancelled')) || $order->get_date_paid()) {
+    public static function needs_check($order) {
+        if (!$order->has_status(array('pending', 'failed'))) {
             return false;
         }
-        return '' !== (string) $order->get_meta(RGY_WiPay_Gateway::META_IN_PROGRESS) || array() !== self::unconfirmed($order);
+        if (array() !== self::unconfirmed($order)) {
+            return true;
+        }
+        // As RGY_WiPay_Return::was_interrupted() decides.
+        return '' !== (string) $order->get_meta(RGY_WiPay_Gateway::META_IN_PROGRESS) && !$order->get_date_paid();
     }
 
     /**
@@ -128,11 +151,12 @@ final class RGY_WiPay_Order_View {
         $check       = self::needs_check($order);
 
         if ($review) {
-            if (!$ours && array() === $payments) {
-                return '';
+            // The link alone proves nothing: anyone can add it to an address.
+            if (!$check && array() === $payments && !$order->has_status('on-hold')) {
+                return self::state($order);
             }
             // The store finished with the order after the link was made.
-            if (!$check && $order->has_status(array('completed', 'refunded', 'cancelled'))) {
+            if (!$check && ($order->has_status(array('completed', 'refunded', 'cancelled')) || ($ours && $order->is_paid() && '' === $transaction))) {
                 return self::state($order);
             }
             if ($ours && '' !== $transaction && $order->is_paid() && count($payments) <= 1) {
@@ -326,7 +350,7 @@ final class RGY_WiPay_Order_View {
             return;
         }
         $order = $object instanceof WC_Order ? $object : ($object instanceof WP_Post ? wc_get_order($object->ID) : null);
-        if (!$order || ('rgy_wipay' !== $order->get_payment_method() && array() === self::payments($order))) {
+        if (!$order || ('rgy_wipay' !== $order->get_payment_method() && array() === self::all_payments($order) && !self::needs_check($order))) {
             return;
         }
         add_meta_box('rgy-wipay-payment', __('WiPay payment', 'revamped-wipay-woocommerce'), array($this, 'render_panel'), $screen, 'side', 'high');

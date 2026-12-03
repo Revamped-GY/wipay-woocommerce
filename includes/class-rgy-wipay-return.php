@@ -100,15 +100,19 @@ final class RGY_WiPay_Return {
             );
         }
 
+        // Read the order again: the lock was held for a while.
+        $fresh          = self::fresh_order($order->get_id());
+        $order          = $fresh ? $fresh : $order;
         $transaction_id = substr(self::param('transaction_id'), 0, 100);
-        if ('success' === strtolower(self::param('status'))
-            && '' === self::check_success($order, self::find_attempt($order, $transaction_id), $transaction_id)
-            && !self::is_known($order, $transaction_id)
-            && !in_array($transaction_id, RGY_WiPay_Order_View::unconfirmed($order), true)
+        if ('success' !== strtolower(self::param('status'))
+            || '' !== self::check_success($order, self::find_attempt($order, $transaction_id), $transaction_id)
         ) {
-            // Its own row, added without saving the rest of the order, so the
-            // request holding the lock overwrites nothing and nothing here
-            // is overwritten by it. The order pages show it as needing a check.
+            return self::stop(__('Your payment could not be confirmed yet. Please contact the store before you try again.', 'revamped-wipay-woocommerce'));
+        }
+        if (!self::is_known($order, $transaction_id) && !in_array($transaction_id, RGY_WiPay_Order_View::unconfirmed($order), true)) {
+            // Its own row, added without saving the rest of the order, so
+            // nothing the request holding the lock wrote is overwritten. The
+            // order then shows as being checked and cannot be paid again.
             $order->add_meta_data(RGY_WiPay_Gateway::META_UNCONFIRMED, $transaction_id);
             $order->save_meta_data();
             $order->add_order_note(sprintf(

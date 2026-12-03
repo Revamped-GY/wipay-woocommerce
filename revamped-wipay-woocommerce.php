@@ -235,6 +235,8 @@ function rgy_wipay_do_cleanup_pending_orders() {
             && $order->has_status('pending')
             && 'admin' !== $order->get_created_via()
             && '' === (string) $order->get_meta('_rgy_wipay_paid_transaction_id')
+            // WiPay may have taken a payment that is not recorded yet.
+            && !RGY_WiPay_Order_View::needs_check($order)
             // The customer may have opened a new payment page for an older order.
             && (time() - absint($order->get_meta('_rgy_wipay_return_ts'))) >= $max_age;
         if ($stale) {

@@ -84,11 +84,10 @@ $box     = RGY_WiPay_Order_View::box($pending);
 $check('unpaid' === RGY_WiPay_Order_View::state($pending), 'a pending order is unpaid');
 $check(false !== strpos($box, esc_url($pending->get_checkout_payment_url())), 'the unpaid box links to the order payment page');
 
-// The return could not update the order: it stays pending, with no payment
-// recorded, and the address asks for the waiting message.
+// Anyone can add the waiting address to an order. Without a WiPay payment
+// on the order it changes nothing.
 $busy = $order('pending');
-$check('review' === RGY_WiPay_Order_View::state($busy, true), 'a busy return never offers Pay now');
-$check(false === strpos(RGY_WiPay_Order_View::box($busy, true), 'Pay now'), 'the busy return box has no Pay now button');
+$check('unpaid' === RGY_WiPay_Order_View::state($busy, true), 'the waiting address alone does not say WiPay took a payment');
 
 // After the waiting link, the busy payment is kept as unconfirmed, so every
 // later view still says it is being checked.
@@ -97,6 +96,37 @@ $waiting->add_meta_data(RGY_WiPay_Gateway::META_UNCONFIRMED, 'TX-WAIT');
 $waiting->save();
 $waiting = wc_get_order($waiting->get_id());
 $check('review' === RGY_WiPay_Order_View::state($waiting) && false === strpos(RGY_WiPay_Order_View::box($waiting), 'Pay now'), 'a busy payment is being checked without the waiting link');
+$check('review' === RGY_WiPay_Order_View::state($waiting, true), 'a busy payment is being checked with the waiting link');
+$check(!$waiting->needs_payment() && $pending->needs_payment(), 'WooCommerce offers no Pay button while a payment waits for a check');
+$check(array() === apply_filters('woocommerce_valid_order_statuses_for_cancel', array('pending', 'failed'), $waiting), 'the customer cannot cancel it either');
+$check(false === apply_filters('woocommerce_cancel_unpaid_order', true, $waiting) && true === apply_filters('woocommerce_cancel_unpaid_order', true, $pending), 'WooCommerce does not cancel it for being unpaid');
+
+// A paid order the store set back to Pending keeps its paid date.
+$again = $order('completed', 'TX-FIRST');
+$again->set_status('pending');
+$again->add_meta_data(RGY_WiPay_Gateway::META_UNCONFIRMED, 'TX-AGAIN');
+$again->save();
+$check('review' === RGY_WiPay_Order_View::state(wc_get_order($again->get_id())), 'a busy payment on a reopened order is being checked');
+
+// Staff refunded it in WiPay and cancelled the order.
+$dropped = $order('cancelled');
+$dropped->add_meta_data(RGY_WiPay_Gateway::META_UNCONFIRMED, 'TX-DROP');
+$dropped->save();
+$check('' === RGY_WiPay_Order_View::state(wc_get_order($dropped->get_id())), 'a cancelled order shows no waiting message');
+
+$by_hand = $order('processing');
+$check('' === RGY_WiPay_Order_View::state($by_hand, true), 'an old waiting link on an order accepted by hand shows nothing');
+
+$other_half = $order('pending', '', array(RGY_WiPay_Gateway::META_IN_PROGRESS => 'TX-HALF3'), 'bacs');
+global $wp_meta_boxes;
+if (!function_exists('wc_get_page_screen_id')) {
+    // Loaded in the admin area only.
+    require_once WC_ABSPATH . 'includes/admin/wc-admin-functions.php';
+}
+$screen = wc_get_page_screen_id('shop-order');
+$wp_meta_boxes = array();
+RGY_WiPay_Order_View::instance()->add_panel($screen, $other_half);
+$check(isset($wp_meta_boxes[$screen]['side']['high']['rgy-wipay-payment']), 'the panel is added to another method\'s order when a WiPay payment stopped part way');
 $panel = RGY_WiPay_Order_View::panel($waiting);
 $check(false !== strpos($panel, 'Needs checking') && false !== strpos($panel, 'TX-WAIT'), 'staff see the busy payment and its ID');
 
@@ -188,12 +218,6 @@ $panel = RGY_WiPay_Order_View::panel(wc_get_order($twice->get_id()));
 $check(false !== strpos($panel, 'More than one payment') && false !== strpos($panel, 'TX-ONE, TX-TWO'), 'two payments are flagged with both IDs');
 
 // The panel is added to WiPay orders only, on the order screen.
-global $wp_meta_boxes;
-if (!function_exists('wc_get_page_screen_id')) {
-    // Loaded in the admin area only.
-    require_once WC_ABSPATH . 'includes/admin/wc-admin-functions.php';
-}
-$screen = wc_get_page_screen_id('shop-order');
 $wp_meta_boxes = array();
 RGY_WiPay_Order_View::instance()->add_panel($screen, $paid);
 $check(isset($wp_meta_boxes[$screen]['side']['high']['rgy-wipay-payment']), 'the panel is added to a WiPay order');
@@ -207,7 +231,7 @@ $check(empty($wp_meta_boxes['post']), 'the panel is not added to other screens')
 $gateway = new RGY_WiPay_Gateway();
 $check(false !== strpos($gateway->get_icon(), 'alt=""'), 'the checkout logo is not read out twice');
 
-foreach (array($paid, $test, $hold, $pending, $busy, $waiting, $paid_waiting, $stopped, $stopped_failed, $left, $reopened, $opened, $twice_done, $refunded, $hold_link, $failed_order, $other, $extra, $stripe, $evil, $bad, $rate, $twice) as $o) {
+foreach (array($paid, $test, $hold, $pending, $busy, $waiting, $again, $dropped, $by_hand, $other_half, $paid_waiting, $stopped, $stopped_failed, $left, $reopened, $opened, $twice_done, $refunded, $hold_link, $failed_order, $other, $extra, $stripe, $evil, $bad, $rate, $twice) as $o) {
     $o->delete(true);
 }
 
