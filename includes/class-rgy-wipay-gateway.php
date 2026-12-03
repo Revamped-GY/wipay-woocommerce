@@ -501,6 +501,9 @@ class RGY_WiPay_Gateway extends WC_Payment_Gateway {
         if (!$order) {
             return $this->payment_error(__('Payment error. Order not found.', 'revamped-wipay-woocommerce'));
         }
+        if (RGY_WiPay_Order_View::needs_check($order)) {
+            return $this->payment_error(RGY_WiPay_Order_View::hold_message());
+        }
 
         $settings = RGY_WiPay_Settings::all();
         $env      = RGY_WiPay_Settings::environment($settings);

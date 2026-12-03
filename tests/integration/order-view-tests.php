@@ -117,13 +117,33 @@ WC()->cart->add_to_cart($product->get_id());
 $waiting->set_cart_hash(WC()->cart->get_cart_hash());
 $waiting->save();
 WC()->session->set('order_awaiting_payment', $waiting->get_id());
-wc_clear_notices();
-RGY_WiPay_Order_View::instance()->hold_checkout();
-$check(1 === wc_notice_count('error'), 'Classic Checkout stops instead of reusing the waiting order');
+$errors = new WP_Error();
+RGY_WiPay_Order_View::instance()->hold_checkout(array(), $errors);
+$check($errors->has_errors(), 'Classic Checkout stops instead of reusing the waiting order');
 WC()->session->set('order_awaiting_payment', $pending->get_id());
+$errors = new WP_Error();
+RGY_WiPay_Order_View::instance()->hold_checkout(array(), $errors);
+$check(!$errors->has_errors(), 'an ordinary unpaid order goes through Classic Checkout');
 wc_clear_notices();
-RGY_WiPay_Order_View::instance()->hold_checkout();
-$check(0 === wc_notice_count('error'), 'an ordinary unpaid order goes through Classic Checkout');
+RGY_WiPay_Order_View::instance()->hold_pay_page($waiting);
+$pay_page_stopped = 1 === wc_notice_count('error');
+wc_clear_notices();
+RGY_WiPay_Order_View::instance()->hold_pay_page($pending);
+$check($pay_page_stopped && 0 === wc_notice_count('error'), 'the order pay page takes no payment for the waiting order only');
+$thrown = static function ($o) {
+    try {
+        RGY_WiPay_Order_View::instance()->hold_store_api($o);
+    } catch (Exception $e) {
+        return 409 === $e->getCode() || 'rgy_wipay_payment_waiting' === $e->getErrorCode();
+    }
+    return false;
+};
+$check($thrown($waiting) && !$thrown($pending), 'the Checkout block takes no payment for the waiting order only');
+$gateway = new RGY_WiPay_Gateway();
+wc_clear_notices();
+$result = $gateway->process_payment($waiting->get_id());
+$check('failure' === $result['result'], 'WiPay opens no new payment page for the waiting order');
+wc_clear_notices();
 WC()->cart->empty_cart();
 WC()->session->set('order_awaiting_payment', 0);
 $product->delete(true);
@@ -150,17 +170,29 @@ $dropped->set_status('pending');
 $dropped->save();
 $check('unpaid' === RGY_WiPay_Order_View::state(wc_get_order($dropped->get_id())), 'and the store can reopen the order for payment');
 
+// A payment stopped part way, then the store held and reopened the order.
+$half = $order('pending', '', array(RGY_WiPay_Gateway::META_IN_PROGRESS => 'TX-HALF4'));
+$half->set_status('on-hold');
+$half->save();
+$half = wc_get_order($half->get_id());
+$half->set_status('pending');
+$half->save();
+$half = wc_get_order($half->get_id());
+$check('unpaid' === RGY_WiPay_Order_View::state($half) && in_array('TX-HALF4', RGY_WiPay_Order_View::payments($half), true), 'a payment stopped part way counts as recorded once the store moves the order on');
+
 // WooCommerce cancelled the order while the customer was paying.
 $late = $order('cancelled');
 $late->add_meta_data(RGY_WiPay_Gateway::META_UNCONFIRMED, 'TX-LATE');
 $late->save();
 $check('review' === RGY_WiPay_Order_View::state(wc_get_order($late->get_id())), 'a payment on a cancelled order is being checked');
 
-// Two tabs: one payment is busy while the other completes the order.
-$race = $order('pending');
+// Two tabs: one payment is busy while the other completes the order with
+// a copy of it read before the busy payment was written.
+$race  = $order('pending');
+$early = wc_get_order($race->get_id());
 $race->add_meta_data(RGY_WiPay_Gateway::META_UNCONFIRMED, 'TX-RB');
-$race->save();
-$race = wc_get_order($race->get_id());
+$race->save_meta_data();
+$race = $early;
 $race->update_meta_data(RGY_WiPay_Gateway::META_PAID_TRANSACTION_ID, 'TX-RA');
 $race->add_meta_data(RGY_WiPay_Gateway::META_KNOWN_PAYMENT, 'TX-RA');
 $race->set_transaction_id('TX-RA');
@@ -285,7 +317,7 @@ $check(empty($wp_meta_boxes['post']), 'the panel is not added to other screens')
 $gateway = new RGY_WiPay_Gateway();
 $check(false !== strpos($gateway->get_icon(), 'alt=""'), 'the checkout logo is not read out twice');
 
-foreach (array($paid, $test, $hold, $pending, $busy, $waiting, $again, $dropped, $late, $race, $by_hand, $other_half, $paid_waiting, $stopped, $stopped_failed, $left, $reopened, $opened, $twice_done, $refunded, $hold_link, $failed_order, $other, $extra, $stripe, $evil, $bad, $rate, $twice) as $o) {
+foreach (array($paid, $test, $hold, $pending, $busy, $waiting, $again, $dropped, $half, $late, $race, $by_hand, $other_half, $paid_waiting, $stopped, $stopped_failed, $left, $reopened, $opened, $twice_done, $refunded, $hold_link, $failed_order, $other, $extra, $stripe, $evil, $bad, $rate, $twice) as $o) {
     $o->delete(true);
 }
 

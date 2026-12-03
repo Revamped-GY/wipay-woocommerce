@@ -7,7 +7,7 @@ Versions follow [semantic versioning](https://semver.org).
 ### Added
 - A **WiPay payment** panel on the order screen with the payment status, mode, transaction ID, the amount sent to WiPay, the exchange rate and a warning when an order has more than one payment, a payment stopped part way, or a WiPay payment on an order that uses another method.
 - A payment status box at the top of the order received page and on the customer's order page: payment confirmed, payment being checked, or not paid with a **Pay now** button. A payment that WiPay took but the store could not record yet is shown as being checked on every visit, never as unpaid. When a payment page was opened but WiPay confirmed nothing, the customer is asked to contact the store before paying again.
-- While WiPay may have taken a payment that the order does not show yet, the customer is not offered Pay or Cancel, Classic Checkout does not reuse the order, and neither WooCommerce nor the plugin's daily clean-up cancels it for being unpaid. Once the store moves the order on, that payment counts as recorded.
+- While WiPay may have taken a payment that the order does not show yet, the customer is not offered Pay or Cancel, Classic Checkout, the Checkout block and the order pay page take no payment for it with any payment method, and neither WooCommerce nor the plugin's daily clean-up cancels it for being unpaid. Once the store moves the order on, that payment counts as recorded.
 
 ### Changed
 - At checkout the WiPay logo is larger, and two lines say that customers pay on WiPay's secure page and which cards are accepted. Classic checkout and the Checkout block look the same.
