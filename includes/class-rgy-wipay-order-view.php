@@ -149,7 +149,9 @@ final class RGY_WiPay_Order_View {
      * while the order is still untouched.
      */
     public function hold_store_api_checkout($customer, $request = null) {
-        if (($request instanceof WP_REST_Request && 'POST' !== $request->get_method()) || !function_exists('WC') || !WC()->session || !WC()->cart) {
+        // The order pay route (it carries an order ID) is checked on the order
+        // being paid, in hold_store_api().
+        if (($request instanceof WP_REST_Request && ('POST' !== $request->get_method() || !empty($request['id']))) || !function_exists('WC') || !WC()->session || !WC()->cart) {
             return;
         }
         $order = wc_get_order(absint(WC()->session->get('store_api_draft_order', 0)));
