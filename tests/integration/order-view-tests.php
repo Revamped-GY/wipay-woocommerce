@@ -1,0 +1,131 @@
+<?php
+/**
+ * Customer status box and staff payment panel, against a running WordPress
+ * and WooCommerce.
+ *
+ *   wp eval-file tests/integration/order-view-tests.php
+ *
+ * Use a disposable site only: the script creates orders.
+ */
+
+if (!defined('ABSPATH') || !class_exists('RGY_WiPay_Order_View')) {
+    exit(1);
+}
+if ('local' !== wp_get_environment_type()) {
+    fwrite(STDERR, "Run this only where WP_ENVIRONMENT_TYPE is local.\n");
+    exit(1);
+}
+
+$failed = 0;
+$total  = 0;
+$check  = static function ($ok, $label) use (&$failed, &$total) {
+    $total++;
+    if (!$ok) {
+        $failed++;
+    }
+    echo ($ok ? 'ok   ' : 'FAIL ') . $label . "\n";
+};
+
+$order = static function ($status, $tx = '', array $meta = array(), $method = 'rgy_wipay') {
+    $o   = wc_create_order();
+    $fee = new WC_Order_Item_Fee();
+    $fee->set_name('Goods');
+    $fee->set_total('1200.00');
+    $fee->set_tax_status('none');
+    $o->add_item($fee);
+    $o->set_currency('GYD');
+    $o->set_payment_method($method);
+    $o->calculate_totals();
+    $meta += array(
+        RGY_WiPay_Gateway::META_ENVIRONMENT    => 'live',
+        RGY_WiPay_Gateway::META_SENT_CURRENCY  => 'USD',
+        RGY_WiPay_Gateway::META_STORE_CURRENCY => 'GYD',
+        RGY_WiPay_Gateway::META_ORIGINAL_TOTAL => '6.00',
+    );
+    foreach ($meta as $key => $value) {
+        $o->update_meta_data($key, $value);
+    }
+    if ('' !== $tx) {
+        $o->update_meta_data(RGY_WiPay_Gateway::META_PAID_TRANSACTION_ID, $tx);
+        $o->add_meta_data(RGY_WiPay_Gateway::META_KNOWN_PAYMENT, $tx);
+        $o->set_transaction_id($tx);
+    }
+    $o->save();
+    $o->set_status($status);
+    $o->save();
+    return wc_get_order($o->get_id());
+};
+
+// Customer box.
+$paid = $order('processing', 'TX-PAID', array(RGY_WiPay_Gateway::META_CHARGED_TOTAL => '6', RGY_WiPay_Gateway::META_RESPONSE_MESSAGE => 'Approved'));
+$box  = RGY_WiPay_Order_View::box($paid);
+$check('paid' === RGY_WiPay_Order_View::state($paid), 'a paid WiPay order is paid');
+$check(false !== strpos($box, "payment of 6.00\u{00A0}USD") && false !== strpos($box, 'rgy-wipay-status--paid'), 'the paid box names what WiPay charged');
+$check(false === strpos($box, 'No money was taken'), 'a live payment has no test note');
+
+$test = $order('processing', 'TX-TEST', array(RGY_WiPay_Gateway::META_ENVIRONMENT => 'sandbox', RGY_WiPay_Gateway::META_CHARGED_TOTAL => '6.00'));
+$check(false !== strpos(RGY_WiPay_Order_View::box($test), 'No money was taken'), 'a test payment says no money was taken');
+
+$hold = $order('on-hold', 'TX-HOLD');
+$check('review' === RGY_WiPay_Order_View::state($hold), 'an order on hold with a WiPay payment is being checked');
+$check(false !== strpos(RGY_WiPay_Order_View::box($hold), 'Please do not pay again'), 'the review box asks the customer not to pay again');
+
+$pending = $order('pending');
+$box     = RGY_WiPay_Order_View::box($pending);
+$check('unpaid' === RGY_WiPay_Order_View::state($pending), 'a pending order is unpaid');
+$check(false !== strpos($box, esc_url($pending->get_checkout_payment_url())), 'the unpaid box links to the order payment page');
+
+$failed_order = $order('failed');
+$check('' === RGY_WiPay_Order_View::box($failed_order), 'a failed order is left to WooCommerce, which has its own Pay button');
+
+$other = $order('processing', '', array(), 'bacs');
+$check('' === RGY_WiPay_Order_View::box($other), 'another payment method shows nothing');
+$check('' === RGY_WiPay_Order_View::box($other, true), 'the review address shows nothing without a WiPay payment');
+
+$extra = $order('processing', 'TX-EXTRA', array(), 'bacs');
+$check('review' === RGY_WiPay_Order_View::state($extra, true), 'a WiPay payment on an order paid another way is shown as being checked');
+
+$check('' === RGY_WiPay_Order_View::box(false), 'a missing order shows nothing');
+
+// Values from WiPay are escaped.
+$evil  = $order('processing', '<script>x</script>', array(RGY_WiPay_Gateway::META_CHARGED_TOTAL => '6.00', RGY_WiPay_Gateway::META_RESPONSE_MESSAGE => '<img src=x onerror=alert(1)>'));
+$panel = RGY_WiPay_Order_View::panel($evil);
+$check(false === strpos($panel, '<script>') && false === strpos($panel, '<img'), 'the panel escapes the transaction ID and WiPay message');
+$bad   = $order('processing', 'TX-BAD', array(RGY_WiPay_Gateway::META_CHARGED_TOTAL => '6.00"><b>', RGY_WiPay_Gateway::META_SENT_CURRENCY => 'US<b>'));
+$check('' === RGY_WiPay_Order_View::charged($bad), 'a charged amount that is not a number is not shown');
+
+// Staff panel.
+$panel = RGY_WiPay_Order_View::panel($paid);
+$check(false !== strpos($panel, '>Paid<') && false !== strpos($panel, "6.00\u{00A0}USD") && false !== strpos($panel, 'TX-PAID'), 'the panel shows status, amount and transaction');
+$rate  = $order('processing', 'TX-RATE', array(RGY_WiPay_Gateway::META_FX_RATE => '0.004785', RGY_WiPay_Gateway::META_FX_FETCHED_AT => time()));
+$check(false !== strpos(RGY_WiPay_Order_View::panel($rate), '1 GYD = 0.004785 USD'), 'the panel shows the exchange rate used');
+$check(false !== strpos(RGY_WiPay_Order_View::panel($pending), 'Amount asked for'), 'an unpaid order shows the amount asked for');
+
+$twice = $order('processing', 'TX-ONE');
+$twice->add_meta_data(RGY_WiPay_Gateway::META_KNOWN_PAYMENT, 'TX-TWO');
+$twice->save();
+$panel = RGY_WiPay_Order_View::panel(wc_get_order($twice->get_id()));
+$check(false !== strpos($panel, 'More than one payment') && false !== strpos($panel, 'TX-ONE, TX-TWO'), 'two payments are flagged with both IDs');
+
+// The panel is added to WiPay orders only, on the order screen.
+global $wp_meta_boxes;
+if (!function_exists('wc_get_page_screen_id')) {
+    // Loaded in the admin area only.
+    require_once WC_ABSPATH . 'includes/admin/wc-admin-functions.php';
+}
+$screen = wc_get_page_screen_id('shop-order');
+$wp_meta_boxes = array();
+RGY_WiPay_Order_View::instance()->add_panel($screen, $paid);
+$check(isset($wp_meta_boxes[$screen]['side']['high']['rgy-wipay-payment']), 'the panel is added to a WiPay order');
+$wp_meta_boxes = array();
+RGY_WiPay_Order_View::instance()->add_panel($screen, $other);
+$check(empty($wp_meta_boxes[$screen]), 'the panel is not added to another order');
+RGY_WiPay_Order_View::instance()->add_panel('post', $paid);
+$check(empty($wp_meta_boxes['post']), 'the panel is not added to other screens');
+
+foreach (array($paid, $test, $hold, $pending, $failed_order, $other, $extra, $evil, $bad, $rate, $twice) as $o) {
+    $o->delete(true);
+}
+
+echo "\n" . ($failed ? "$failed of $total checks failed." : "All $total checks passed.") . "\n";
+exit($failed ? 1 : 0);

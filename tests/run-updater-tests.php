@@ -40,6 +40,7 @@ function esc_url_raw($u) { return (string) $u; }
 function wp_kses_post($h) { return (string) $h; }
 function sanitize_text_field($t) { return trim(strip_tags((string) $t)); }
 function trailingslashit(string $p): string { return rtrim($p, '/') . '/'; }
+function get_bloginfo(string $show = '') { return $GLOBALS['wp_test_version'] ?? '7.1.5'; }
 function wp_safe_remote_get(string $url, array $args = array()) {
     global $http, $http_log;
     $http_log[] = $url;
@@ -227,6 +228,24 @@ $updater->clear_cache();
 $site_transients['rgy_wipay_update_check_failed'] = time();
 $result = $updater->download_verified_package(false, $zip, null, $ours);
 check(is_wp_error($result), 'This plugin fails closed when release details are unavailable.');
+
+// The details window.
+reset_state();
+$http[$api] = github_release('9.9.9', array(
+    array('name' => 'revamped-wipay-woocommerce-v9.9.9.zip', 'browser_download_url' => $zip),
+    array('name' => 'revamped-wipay-woocommerce-v9.9.9.zip.sha256', 'browser_download_url' => $sha),
+));
+$http[$sha] = array('code' => 200, 'body' => $hash . "  revamped-wipay-woocommerce-v9.9.9.zip\n");
+preg_match('/^Tested up to:\s*(.+)$/im', (string) file_get_contents(dirname(__DIR__) . '/readme.txt'), $m);
+$tested = trim($m[1]);
+$GLOBALS['wp_test_version'] = $tested . '.5';
+$info = $updater->plugins_api(false, 'plugin_information', (object) array('slug' => 'revamped-wipay-woocommerce'));
+check(is_object($info) && $info->tested === $tested . '.5', 'A point release of the tested version counts as tested.');
+$GLOBALS['wp_test_version'] = $tested . '0.1';
+$info = $updater->plugins_api(false, 'plugin_information', (object) array('slug' => 'revamped-wipay-woocommerce'));
+check(is_object($info) && $info->tested === $tested, 'A later major version is not called tested.');
+check(is_object($info) && strtotime($info->last_updated) === strtotime('2026-11-07T12:00:00Z'), 'The release time is kept, not only the day.');
+unset($GLOBALS['wp_test_version']);
 
 if ($failures > 0) {
     fwrite(STDERR, "{$failures} of {$tests} updater tests failed.\n");

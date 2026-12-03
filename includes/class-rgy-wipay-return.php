@@ -158,22 +158,11 @@ final class RGY_WiPay_Return {
 
     /**
      * WooCommerce shows no notices on the order received page, so the address
-     * names one of the fixed messages below.
+     * asks RGY_WiPay_Order_View to show the waiting message.
      */
     private static function received_url($order, $notice = '') {
         $url = $order->get_checkout_order_received_url();
         return '' !== $notice ? add_query_arg(self::NOTICE, $notice, $url) : $url;
-    }
-
-    /**
-     * Filter for the text at the top of the order received page.
-     */
-    public static function received_text($text) {
-        $notice = isset($_GET[self::NOTICE]) && is_string($_GET[self::NOTICE]) ? sanitize_key(wp_unslash($_GET[self::NOTICE])) : ''; // phpcs:ignore WordPress.Security.NonceVerification
-        if ('review' !== $notice) {
-            return $text;
-        }
-        return esc_html__('WiPay took your card payment. The store will check it before your order goes ahead. Please do not pay again.', 'revamped-wipay-woocommerce');
     }
 
     private static function stop($message) {

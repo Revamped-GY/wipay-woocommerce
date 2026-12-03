@@ -2,6 +2,20 @@
 
 Versions follow [semantic versioning](https://semver.org).
 
+## [1.4.1] - 2026-12-03
+
+### Added
+- A **WiPay payment** panel on the order screen with the payment status, mode, transaction ID, amount charged, exchange rate and a warning when an order has more than one payment.
+- A payment status box at the top of the order received page and on the customer's order page: payment confirmed with the amount WiPay charged, payment being checked, or not paid with a **Pay now** button.
+
+### Changed
+- At checkout the WiPay logo is larger, and two lines say that customers pay on WiPay's secure page and which cards are accepted. Classic checkout and the Checkout block look the same.
+- The waiting message after a payment that needs checking moved from the page heading into the status box, which also works with the order confirmation block.
+
+### Fixed
+- The update details window called the plugin untested on point releases such as WordPress 7.1.5.
+- The update details window showed the release day only, so "last updated" was counted from midnight.
+
 ## [1.4.0] - 2026-12-03
 
 ### Added
