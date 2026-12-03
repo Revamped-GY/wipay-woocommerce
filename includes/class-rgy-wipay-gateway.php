@@ -25,6 +25,9 @@ class RGY_WiPay_Gateway extends WC_Payment_Gateway {
     // One row for every WiPay payment recorded on the order. Each counts once.
     const META_KNOWN_PAYMENT = '_rgy_wipay_known_payment';
     const META_IN_PROGRESS = '_rgy_wipay_in_progress';
+    // A genuine WiPay payment that arrived while the order was busy and could
+    // not be recorded. Staff must check it.
+    const META_UNCONFIRMED = '_rgy_wipay_unconfirmed';
     const META_RETURN_TS = '_rgy_wipay_return_ts';
     const META_RETURN_TOKEN = '_rgy_wipay_return_token';
 
@@ -106,7 +109,7 @@ class RGY_WiPay_Gateway extends WC_Payment_Gateway {
             return '';
         }
 
-        $html = '<img class="rgy-wipay-logo" src="' . esc_url($logo) . '" alt="' . esc_attr__('WiPay', 'revamped-wipay-woocommerce') . '" width="32" height="35" />';
+        $html = '<img class="rgy-wipay-logo" src="' . esc_url($logo) . '" alt="" width="32" height="35" />';
 
         return apply_filters('woocommerce_gateway_icon', $html, $this->id);
     }
@@ -118,10 +121,13 @@ class RGY_WiPay_Gateway extends WC_Payment_Gateway {
     public function payment_fields() {
         $settings = RGY_WiPay_Settings::all();
         echo '<div class="rgy-wipay-pay">';
-        // get_description() runs the filter that translation plugins use.
+        // get_description() runs the filter that translation plugins use, and
+        // WooCommerce runs KSES inside it. As in WooCommerce's own
+        // payment_fields(), it is not run again, so HTML that extensions add
+        // through the filter is kept.
         $description = (string) $this->get_description();
         if ('' !== $description) {
-            echo wp_kses_post(wpautop(wptexturize($description)));
+            echo wpautop(wptexturize($description)); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
         }
         echo '<ul class="rgy-wipay-pay__notes">';
         foreach (self::checkout_notes($settings) as $icon => $text) {

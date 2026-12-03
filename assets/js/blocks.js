@@ -31,7 +31,7 @@
             'span',
             { className: 'rgy-wipay-label' },
             el( 'span', null, title ),
-            settings.logo_url ? el( 'img', { className: 'rgy-wipay-logo', src: settings.logo_url, alt: 'WiPay', width: 32, height: 35 } ) : null
+            settings.logo_url ? el( 'img', { className: 'rgy-wipay-logo', src: settings.logo_url, alt: '', width: 32, height: 35 } ) : null
         );
     }
 

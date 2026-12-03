@@ -90,11 +90,45 @@ $busy = $order('pending');
 $check('review' === RGY_WiPay_Order_View::state($busy, true), 'a busy return never offers Pay now');
 $check(false === strpos(RGY_WiPay_Order_View::box($busy, true), 'Pay now'), 'the busy return box has no Pay now button');
 
+// After the waiting link, the busy payment is kept as unconfirmed, so every
+// later view still says it is being checked.
+$waiting = $order('pending');
+$waiting->add_meta_data(RGY_WiPay_Gateway::META_UNCONFIRMED, 'TX-WAIT');
+$waiting->save();
+$waiting = wc_get_order($waiting->get_id());
+$check('review' === RGY_WiPay_Order_View::state($waiting) && false === strpos(RGY_WiPay_Order_View::box($waiting), 'Pay now'), 'a busy payment is being checked without the waiting link');
+$panel = RGY_WiPay_Order_View::panel($waiting);
+$check(false !== strpos($panel, 'Needs checking') && false !== strpos($panel, 'TX-WAIT'), 'staff see the busy payment and its ID');
+
+$paid_waiting = $order('processing', 'TX-A');
+$paid_waiting->add_meta_data(RGY_WiPay_Gateway::META_UNCONFIRMED, 'TX-B');
+$paid_waiting->save();
+$check(false !== strpos(RGY_WiPay_Order_View::panel(wc_get_order($paid_waiting->get_id())), 'TX-A, TX-B'), 'a busy second payment on a paid order is flagged with both IDs');
+
 $stopped = $order('pending', '', array(RGY_WiPay_Gateway::META_IN_PROGRESS => 'TX-HALF'));
 $check('review' === RGY_WiPay_Order_View::state($stopped), 'a payment stopped part way is being checked, not unpaid');
 $check(false !== strpos(RGY_WiPay_Order_View::panel($stopped), 'Needs checking'), 'staff see a payment stopped part way as needing a check');
 
+$stopped_failed = $order('failed', '', array(RGY_WiPay_Gateway::META_IN_PROGRESS => 'TX-HALF2'));
+$check('review' === RGY_WiPay_Order_View::state($stopped_failed), 'a payment stopped part way on a failed order is being checked');
+$left = $order('completed', 'TX-LEFT', array(RGY_WiPay_Gateway::META_IN_PROGRESS => 'TX-LEFT'));
+$check(false === strpos(RGY_WiPay_Order_View::panel($left), 'Needs checking'), 'a mark left on an order the store completed is ignored');
+
+// The store set a held order back to Pending for the customer to pay again.
+$reopened = $order('pending', 'TX-OLD');
+$check('unpaid' === RGY_WiPay_Order_View::state($reopened), 'a reopened order can be paid again');
+$opened = $order('pending', '', array(RGY_WiPay_Gateway::META_ATTEMPTS => array('TX-OPEN' => array('total' => '6.00', 'currency' => 'USD', 'environment' => 'live'))));
+$box    = RGY_WiPay_Order_View::box($opened);
+$check(false !== strpos($box, 'Payment not confirmed') && false !== strpos($box, 'contact the store'), 'after a payment page was opened, the customer is told to ask before paying again');
+$check(false !== strpos(RGY_WiPay_Order_View::box($pending), 'Payment not completed'), 'an order never sent to WiPay is simply not paid');
+
 $check('paid' === RGY_WiPay_Order_View::state($paid, true), 'an old waiting link shows paid once the order is complete');
+$twice_done = $order('completed', 'TX-D1');
+$twice_done->add_meta_data(RGY_WiPay_Gateway::META_KNOWN_PAYMENT, 'TX-D2');
+$twice_done->save();
+$check('paid' === RGY_WiPay_Order_View::state(wc_get_order($twice_done->get_id()), true), 'an old waiting link shows the order as paid once the store completed it');
+$refunded = $order('refunded', 'TX-REF');
+$check('' === RGY_WiPay_Order_View::state($refunded, true), 'an old waiting link on a refunded order shows nothing');
 $hold_link = $order('on-hold', 'TX-HOLD2');
 $check('review' === RGY_WiPay_Order_View::state($hold_link, true), 'the waiting link on an order on hold is still being checked');
 
@@ -107,6 +141,12 @@ $check('' === RGY_WiPay_Order_View::box($other, true), 'the review address shows
 
 $extra = $order('processing', 'TX-EXTRA', array(), 'bacs');
 $check('review' === RGY_WiPay_Order_View::state($extra, true), 'a WiPay payment on an order paid another way is shown as being checked');
+$stripe = $order('processing', '', array(), 'bacs');
+$stripe->set_transaction_id('ch_123');
+$stripe->add_meta_data(RGY_WiPay_Gateway::META_KNOWN_PAYMENT, 'TX-WIPAY');
+$stripe->save();
+$panel = RGY_WiPay_Order_View::panel(wc_get_order($stripe->get_id()));
+$check(false !== strpos($panel, 'TX-WIPAY') && false === strpos($panel, 'ch_123') && false !== strpos($panel, 'Needs checking'), 'staff see the WiPay payment, not the other method\'s transaction');
 
 $check('' === RGY_WiPay_Order_View::box(false), 'a missing order shows nothing');
 
@@ -163,7 +203,11 @@ $check(empty($wp_meta_boxes[$screen]), 'the panel is not added to another order'
 RGY_WiPay_Order_View::instance()->add_panel('post', $paid);
 $check(empty($wp_meta_boxes['post']), 'the panel is not added to other screens');
 
-foreach (array($paid, $test, $hold, $pending, $busy, $stopped, $hold_link, $failed_order, $other, $extra, $evil, $bad, $rate, $twice) as $o) {
+// The logo sits beside the method's name, so screen readers skip it.
+$gateway = new RGY_WiPay_Gateway();
+$check(false !== strpos($gateway->get_icon(), 'alt=""'), 'the checkout logo is not read out twice');
+
+foreach (array($paid, $test, $hold, $pending, $busy, $waiting, $paid_waiting, $stopped, $stopped_failed, $left, $reopened, $opened, $twice_done, $refunded, $hold_link, $failed_order, $other, $extra, $stripe, $evil, $bad, $rate, $twice) as $o) {
     $o->delete(true);
 }
 

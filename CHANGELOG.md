@@ -5,13 +5,14 @@ Versions follow [semantic versioning](https://semver.org).
 ## [1.4.1] - 2026-12-03
 
 ### Added
-- A **WiPay payment** panel on the order screen with the payment status, mode, transaction ID, the amount sent to WiPay, the exchange rate and a warning when an order has more than one payment or a payment stopped part way.
-- A payment status box at the top of the order received page and on the customer's order page: payment confirmed, payment being checked, or not paid with a **Pay now** button. A payment that WiPay took but the store could not record yet is shown as being checked, never as unpaid.
+- A **WiPay payment** panel on the order screen with the payment status, mode, transaction ID, the amount sent to WiPay, the exchange rate and a warning when an order has more than one payment, a payment stopped part way, or a WiPay payment on an order that uses another method.
+- A payment status box at the top of the order received page and on the customer's order page: payment confirmed, payment being checked, or not paid with a **Pay now** button. A payment that WiPay took but the store could not record yet is shown as being checked on every visit, never as unpaid. When a payment page was opened but WiPay confirmed nothing, the customer is asked to contact the store before paying again.
 
 ### Changed
 - At checkout the WiPay logo is larger, and two lines say that customers pay on WiPay's secure page and which cards are accepted. Classic checkout and the Checkout block look the same.
 - The waiting message after a payment that needs checking moved from the page text into the status box, which also works with the order confirmation block. The page text still carries it when WooCommerce cannot show the order, for example to a guest after its time limit.
 - Classic checkout passes the description through WooCommerce's filter, so translation plugins can translate it.
+- The checkout logo has an empty text alternative, so screen readers no longer say "WiPay" twice.
 
 ### Fixed
 - The update details window called the plugin untested on point releases such as WordPress 7.1.5.

@@ -104,7 +104,13 @@ final class RGY_WiPay_Return {
         if ('success' === strtolower(self::param('status'))
             && '' === self::check_success($order, self::find_attempt($order, $transaction_id), $transaction_id)
             && !self::is_known($order, $transaction_id)
+            && !in_array($transaction_id, RGY_WiPay_Order_View::unconfirmed($order), true)
         ) {
+            // Its own row, added without saving the rest of the order, so the
+            // request holding the lock overwrites nothing and nothing here
+            // is overwritten by it. The order pages show it as needing a check.
+            $order->add_meta_data(RGY_WiPay_Gateway::META_UNCONFIRMED, $transaction_id);
+            $order->save_meta_data();
             $order->add_order_note(sprintf(
                 /* translators: %s: transaction id */
                 __('WiPay took a payment for this order, but the order was busy and could not be updated. Transaction ID: %s. Check the WiPay dashboard, then complete or refund the order.', 'revamped-wipay-woocommerce'),

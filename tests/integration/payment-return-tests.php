@@ -324,9 +324,13 @@ $page  = rgy_return($order, "T{$run}12B");
 rgy_check('' === $page && !rgy_fresh($order)->is_paid() && false === strpos(rgy_notes($order), "T{$run}12B"), 'A busy order shows a page that tries again.');
 $page = rgy_return($order, "T{$run}12B", array('rgy_try' => 4));
 rgy_check(false !== strpos($page, 'rgy_wipay_notice=review') && false !== strpos(rgy_notes($order), "T{$run}12B"), 'After the last try the payment is noted.');
+rgy_check(array("T{$run}12B") === RGY_WiPay_Order_View::unconfirmed(rgy_fresh($order)) && 'review' === RGY_WiPay_Order_View::state(rgy_fresh($order)), 'Every later view of the busy order says the payment is being checked.');
+rgy_return($order, "T{$run}12B", array('rgy_try' => 4));
+rgy_check(1 === substr_count(rgy_notes($order), "T{$run}12B"), 'Opening the last try again adds no second note.');
 RGY_WiPay_Return::unlock($lock);
 rgy_return($order, "T{$run}12B");
 rgy_check(rgy_fresh($order)->is_paid(), 'The same link completes the order once it is free.');
+rgy_check(array() === RGY_WiPay_Order_View::unconfirmed(rgy_fresh($order)) && 'paid' === RGY_WiPay_Order_View::state(rgy_fresh($order)), 'Once recorded, the payment no longer waits for a check.');
 
 // Too many tries.
 $order = rgy_order("T{$run}13");
